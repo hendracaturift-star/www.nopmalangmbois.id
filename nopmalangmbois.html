@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NOP Malang Mbois — Command Center</title>
+  <link rel="prefetch" href="./monitoring/" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #060b14;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* Area splash penuh layar tanpa navbar */
+    .splash-stage {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(8, 28, 52, 0.25) 0%, rgba(4, 8, 16, 0.85) 75%),
+        url("./bg_tower_photo.jpg") center / cover no-repeat;
+      transition: opacity 0.4s ease;
+    }
+    .splash-stage.leaving {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Animasi logo berputar 3D */
+    .logo-stage {
+      perspective: 1100px;
+      user-select: none;
+      pointer-events: none;
+    }
+    .logo-3d {
+      width: clamp(190px, 25vw, 320px);
+      transform-style: preserve-3d;
+      animation: spinY 10s linear infinite;
+      filter: drop-shadow(0 0 22px rgba(0, 170, 255, 0.35))
+              drop-shadow(0 0 36px rgba(255, 50, 50, 0.25));
+    }
+    .logo-3d img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 55vh;
+      object-fit: contain;
+      backface-visibility: visible;
+    }
+    @keyframes spinY {
+      from { transform: rotateY(0deg); }
+      to   { transform: rotateY(360deg); }
+    }
+
+    /* Hint klik masuk */
+    .enter-hint {
+      position: fixed;
+      bottom: 42px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 36, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      font-weight: 500;
+      color: #e5eef8;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: pulseHint 2.6s ease-in-out infinite;
+    }
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.78; }
+      50%      { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .logo-3d, .enter-hint { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <main
+    class="splash-stage"
+    id="splash"
+    role="button"
+    tabindex="0"
+    aria-label="Klik di mana saja untuk masuk ke Monitoring"
+  >
+    <div class="logo-stage">
+      <div class="logo-3d">
+        <img src="./Logo%20mbois%20sama%20nama.png" alt="Logo NOP Malang Mbois berputar" />
+      </div>
+    </div>
+    <div class="enter-hint">Klik di mana saja pada layar untuk masuk ke Monitoring</div>
+  </main>
+
+  <script>
+    const splash = document.getElementById("splash");
+    let isLeaving = false;
+
+    function enterPortal() {
+      if (isLeaving) return;
+      isLeaving = true;
+      splash.classList.add("leaving");
+      setTimeout(() => {
+        window.location.assign("./monitoring/");
+      }, 380);
+    }
+
+    splash.addEventListener("click", enterPortal);
+    splash.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        enterPortal();
+      }
+    });
+  </script>
+</body>
+</html>
