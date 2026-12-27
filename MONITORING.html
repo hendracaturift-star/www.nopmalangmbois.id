@@ -1081,6 +1081,18 @@
 }
 </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- SB_CLIENT_INIT_START -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var SUPABASE_URL = "https://zzmwwtfiybnetlourzol.supabase.co";
+  var SUPABASE_ANON_KEY = "sb_publishable_Ke77lqqQy1rmaJGAqqnDVw_eap7H9Rd";
+  if (!window.sbClient && window.supabase && typeof window.supabase.createClient === "function") {
+    window.sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+})();
+</script>
+<!-- SB_CLIENT_INIT_END -->
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -1088,88 +1100,6 @@
     <!-- TOP NAVBAR                                                   -->
     <!-- ============================================================ -->
     <header class="bg-[#111827]/80 backdrop-blur-md border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
-<!-- SB_SYNC_LOCK_START -->
-<script>
-(function () {
-  if (window.__SB_SYNC_LOCKED__) return;
-  window.__SB_SYNC_LOCKED__ = true;
-  window.__SB_FORCE_SHEETS__ = false;
-  var LEGACY_URL_RE = /docs\.google\.com\/spreadsheets|googleusercontent\.com\/.*sheet|gviz\/tq|script\.google\.com\/macros/i;
-  function isLegacyBlocked(url) {
-    if (!url || window.__SB_FORCE_SHEETS__) return false;
-    if (!window.sbClient && typeof window.sbLoadMonitoring !== "function") return false;
-    return LEGACY_URL_RE.test(String(url));
-  }
-  if (typeof window.fetch === "function" && !window.fetch.__sbLocked) {
-    var origFetch = window.fetch.bind(window);
-    var lockedFetch = function (input, init) {
-      var url = typeof input === "string" ? input : (input && input.url) || "";
-      if (isLegacyBlocked(url)) {
-        console.info("[SB_SYNC_LOCK] Blokir fetch Sheets/GAS:", url.slice(0, 100));
-        return Promise.resolve(new Response("{\"ok\":true,\"source\":\"supabase\"}", { status: 200, headers: { "Content-Type": "application/json" } }));
-      }
-      return origFetch(input, init);
-    };
-    lockedFetch.__sbLocked = true;
-    window.fetch = lockedFetch;
-  }
-  if (typeof XMLHttpRequest !== "undefined" && !XMLHttpRequest.prototype.__sbLocked) {
-    var origOpen = XMLHttpRequest.prototype.open;
-    var origSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function (method, url) {
-      this.__sbUrl = url;
-      this.__sbBlocked = isLegacyBlocked(url);
-      if (this.__sbBlocked) { console.info("[SB_SYNC_LOCK] Blokir XHR Sheets/GAS:", String(url).slice(0, 100)); return; }
-      return origOpen.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.send = function () {
-      if (this.__sbBlocked) return;
-      return origSend.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.__sbLocked = true;
-  }
-  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && !navigator.sendBeacon.__sbLocked) {
-    var origBeacon = navigator.sendBeacon.bind(navigator);
-    var lockedBeacon = function (url) {
-      if (isLegacyBlocked(url)) { console.info("[SB_SYNC_LOCK] Blokir Beacon Sheets/GAS:", String(url).slice(0, 100)); return true; }
-      return origBeacon.apply(navigator, arguments);
-    };
-    lockedBeacon.__sbLocked = true;
-    navigator.sendBeacon = lockedBeacon;
-  }
-  window.sbSaveUpdateTeam = async function (payload) {
-    if (!window.sbClient || !payload) return { ok: false, reason: "no_client" };
-    var row = {
-      "Site ID": String(payload.site_id || "").trim(),
-      "TEAM": String(payload.pic || "").trim(),
-      "NO TLP": String(payload.no_tlp || "").trim(),
-      "Status": String(payload.status || "").trim(),
-      "Remark": String(payload.remark || "").trim()
-    };
-    var res = await window.sbClient.from("Update Team").upsert(row, { onConflict: "Site ID" });
-    if (!res.error && typeof window.sbLoadMonitoring === "function") { await window.sbLoadMonitoring(); }
-    return res;
-  };
-  function bindSupabaseSync() {
-    ["loadMapData", "refreshLiveSheetsOnly"].forEach(function (fnName) {
-      var fn = window[fnName];
-      if (typeof fn === "function" && !fn.__sbOnly) {
-        var nextFn = async function () {
-          if (typeof window.sbLoadMonitoring === "function") {
-            return await window.sbLoadMonitoring();
-          }
-          return await fn.apply(this, arguments);
-        };
-        nextFn.__sbOnly = true;
-        window[fnName] = nextFn;
-      }
-    });
-  }
-  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", bindSupabaseSync); } else { bindSupabaseSync(); }
-  setTimeout(bindSupabaseSync, 1500);
-})();
-</script>
-<!-- SB_SYNC_LOCK_END -->
 <!-- SUPABASE_FETCH_GUARD_START -->
 <script>
 (function () {
