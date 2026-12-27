@@ -5469,109 +5469,86 @@
 <!-- SB_UI_ADAPTER_START -->
 <script>
 (function () {
-  if (window.__SB_UI_ADAPTER__) return;
-  window.__SB_UI_ADAPTER__ = true;
-  function esc(v) {
-    return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-  }
-  function norm(v) { return String(v == null ? "" : v).trim().toLowerCase(); }
+  if (window.__SB_UI_ADAPTER_V2__) return;
+  window.__SB_UI_ADAPTER_V2__ = true;
+  function norm(v) { return String(v == null ? "" : v).trim().toUpperCase(); }
   function setCardValue(labelRegex, valueText) {
-    var cards = Array.prototype.slice.call(document.querySelectorAll("div, section, article"));
-    for (var i = 0; i < cards.length; i++) {
-      var el = cards[i];
+    var nodes = Array.prototype.slice.call(document.querySelectorAll("div, section, article"));
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
       if (el.children.length > 6) continue;
       var txt = (el.innerText || "").trim();
       if (labelRegex.test(txt) && txt.length < 180) {
-        var numNodes = Array.prototype.slice.call(el.querySelectorAll("div, span, strong, b, h1, h2, h3")).filter(function(n){
+        var nums = Array.prototype.slice.call(el.querySelectorAll("div, span, strong, b, h1, h2, h3")).filter(function(n){
           return n.children.length === 0 && /^\d[\d.,]*$/.test((n.innerText || "").trim());
         });
-        if (numNodes.length) { numNodes[0].textContent = String(valueText); return; }
+        if (nums.length && nums[0].textContent !== String(valueText)) {
+          nums[0].textContent = String(valueText);
+        }
+        return;
       }
     }
   }
-  function renderSupabaseMapped(cache) {
-    if (!cache || typeof cache !== "object") return;
-    var teamRows  = Array.isArray(cache.v_update_team) ? cache.v_update_team : [];
-    var valRows   = Array.isArray(cache.v_alarm_validation) ? cache.v_alarm_validation : [];
-    var chartRows = Array.isArray(cache.v_alarm_log_chart) ? cache.v_alarm_log_chart : [];
-    var latestLog = chartRows.length ? chartRows[chartRows.length - 1] : null;
-    if (!teamRows.length && !valRows.length && !latestLog) return;
-    var downVal = 0, mfVal = 0, telkomVal = 0;
-    var hasValDown = false, hasValMf = false, hasValTelkom = false;
+  function bindRowSelectsToSupabase() {
+    var rows = Array.prototype.slice.call(document.querySelectorAll("table tbody tr"));
+    rows.forEach(function(tr){
+      if (tr.dataset.sbBound === "1") return;
+      var selects = Array.prototype.slice.call(tr.querySelectorAll("select"));
+      if (!selects.length) return;
+      tr.dataset.sbBound = "1";
+      var tds = Array.prototype.slice.call(tr.querySelectorAll("td"));
+      var siteId = ((tds[1] && tds[1].innerText) || "").trim();
+      selects.forEach(function(sel, idx){
+        sel.addEventListener("change", function(){
+          if (typeof window.sbSaveUpdateTeam !== "function" || !siteId) return;
+          var picVal = (selects[0] && selects[0].value) || "";
+          var stVal  = (selects[1] && selects[1].value) || sel.value || "";
+          window.sbSaveUpdateTeam({
+            site_id: siteId,
+            pic: idx === 0 ? sel.value : picVal,
+            status: idx > 0 ? sel.value : stVal,
+            remark: ((tds[tds.length - 1] && tds[tds.length - 1].innerText) || "").trim()
+          }).then(function(r){
+            if (r && !r.error) console.info("[SB_SYNC] Tersimpan ke Supabase Update Team:", siteId);
+          }).catch(function(e){ console.warn("[SB_SYNC] Gagal simpan ke Supabase:", e); });
+        });
+      });
+    });
+  }
+  function enforceSupabaseUI() {
+    var cache = window.__SB_MONITORING_CACHE__;
+    if (!cache) return;
+    var valRows  = Array.isArray(cache.v_alarm_validation) ? cache.v_alarm_validation : [];
+    var teamRows = Array.isArray(cache.v_update_team) ? cache.v_update_team : [];
+    var down = 0, mf = 0, telkom = 0, hasDown = false, hasMf = false, hasTel = false;
     for (var i = 0; i < valRows.length; i++) {
-      var vr = valRows[i] || {};
-      var kat = norm(vr.kategori);
-      var stData = norm(vr.status_data);
-      if (stData === "invalid" || stData === "error") continue;
-      var unik = Number(vr.total_site_unik != null ? vr.total_site_unik : vr.total_baris_mae);
-      if (isNaN(unik)) unik = 0;
-      if (kat.indexOf("down") >= 0 && kat.indexOf("cell") < 0) { downVal += unik; hasValDown = true; }
-      if (kat.indexOf("mains") >= 0 || kat.indexOf("pln") >= 0) { mfVal += unik; hasValMf = true; }
-      if (kat.indexOf("telkom") >= 0 || kat.indexOf("link") >= 0) { telkomVal += unik; hasValTelkom = true; }
+      var r = valRows[i] || {};
+      var kat = norm(r.kategori);
+      var n = Number(r.total_site_unik != null ? r.total_site_unik : r.total_baris_mae);
+      if (isNaN(n)) n = 0;
+      if (kat === "SITE_DOWN" || kat.indexOf("DOWN") >= 0 && kat.indexOf("CELL") < 0) { down += n; hasDown = true; }
+      if (kat === "MAINS_FAIL" || kat.indexOf("MAINS") >= 0) { mf += n; hasMf = true; }
+      if (kat.indexOf("TELKOM") >= 0) { telkom += n; hasTel = true; }
     }
-    if (!hasValDown && latestLog && latestLog.site_down != null) downVal = Number(latestLog.site_down) || 0;
-    if (!hasValMf && latestLog && latestLog.mains_fail != null) mfVal = Number(latestLog.mains_fail) || 0;
-    if (!hasValTelkom && latestLog && latestLog.team_telkom != null) telkomVal = Number(latestLog.team_telkom) || 0;
-    var otwCount = 0, onsiteCount = 0, picSet = {};
-    for (var j = 0; j < teamRows.length; j++) {
-      var tr = teamRows[j] || {};
-      var st = norm(tr.status);
-      if (st.indexOf("otw") >= 0) otwCount++;
-      if (st.indexOf("onsite") >= 0) onsiteCount++;
-      var picName = String(tr.pic || "").trim();
-      if (picName && picName !== "-") picSet[picName] = true;
-    }
-    var totalTeam = (latestLog && latestLog.team_total != null) ? (Number(latestLog.team_total) || teamRows.length) : teamRows.length;
-    var otwTotal  = (latestLog && latestLog.team_otw != null && !otwCount) ? (Number(latestLog.team_otw) || 0) : otwCount;
-    var onTotal   = (latestLog && latestLog.team_onsite != null && !onsiteCount) ? (Number(latestLog.team_onsite) || 0) : onsiteCount;
-    var picUnique = Object.keys(picSet).length;
-    Array.prototype.slice.call(document.querySelectorAll("button, a, span, div")).forEach(function(el){
-      if (el.children.length === 0 && /Jumlah PIC\s*\(/i.test((el.textContent || "").trim())) {
-        el.textContent = "Jumlah PIC (" + picUnique + "/" + teamRows.length + ")";
-      }
-    });
-    setCardValue(/\bTOTAL\s*DOWN\b/i, downVal);
-    setCardValue(/\bMAINS\s*FAIL\b/i, mfVal);
-    setCardValue(/\bTELKOM\b/i, telkomVal);
-    setCardValue(/\bTOTAL\s*TEAM\b/i, totalTeam);
-    setCardValue(/\bOTW\b/i, otwTotal);
-    setCardValue(/\bONSITE\b/i, onTotal);
-    Array.prototype.slice.call(document.querySelectorAll("span, div")).forEach(function(el){
-      if (el.children.length === 0 && /^\d+\s*Baris$/i.test((el.textContent || "").trim())) {
-        el.textContent = teamRows.length + " Baris";
-      }
-    });
-    var loadingEl = Array.prototype.slice.call(document.querySelectorAll("div, span, p")).find(function(el){
-      return /Memuat data UPDATE TEAM/i.test((el.textContent || "").trim());
-    });
-    if (loadingEl) {
-      var host = loadingEl.closest("div") || loadingEl;
-      var rowsHtml = teamRows.map(function(r, idx){
-        var refTime = r.time_down_wib || r.time_mains_fail_wib || r.durasi || "-";
-        return "<tr>" +
-          "<td>" + (idx + 1) + "</td>" +
-          "<td>" + esc(r.site_id || "-") + "</td>" +
-          "<td>" + esc(r.cluster || r.kabupaten || "-") + "</td>" +
-          "<td>" + esc(r.class || "-") + "</td>" +
-          "<td>" + esc(r.pic || "-") + "</td>" +
-          "<td>" + esc(r.status || "-") + "</td>" +
-          "<td>" + esc(refTime) + "</td>" +
-        "</tr>";
-      }).join("");
-      host.innerHTML = "<div style=\"overflow:auto;max-height:340px\"><table style=\"width:100%;border-collapse:collapse;font-size:12px\"><thead><tr><th>#</th><th>Site ID</th><th>Cluster</th><th>Class</th><th>PIC</th><th>Status</th><th>Waktu / Durasi</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>";
-    }
+    if (hasDown) setCardValue(/\bTOTAL\s*DOWN\b/i, down);
+    if (hasMf)   setCardValue(/\bMAINS\s*FAIL\b/i, mf);
+    if (hasTel)  setCardValue(/\bTELKOM\b/i, telkom);
+    if (teamRows.length) setCardValue(/\bTOTAL\s*TEAM\b/i, teamRows.length);
     Array.prototype.slice.call(document.querySelectorAll("div, span, p")).forEach(function(el){
       if (el.children.length === 0 && /Perubahan PIC & Status tersimpan otomatis ke Google Sheet/i.test(el.textContent || "")) {
-        el.textContent = "Sumber aktif: Supabase (v_update_team, v_alarm_validation, v_alarm_log_chart)";
+        el.textContent = "Perubahan PIC & Status tersimpan ke Supabase (Update Team)";
       }
     });
+    bindRowSelectsToSupabase();
   }
   var origHook = window.onSupabaseMonitoringLoaded;
   window.onSupabaseMonitoringLoaded = function (cache) {
     if (typeof origHook === "function") { try { origHook(cache); } catch (_) {} }
-    try { renderSupabaseMapped(cache); } catch (e) { console.warn("[SB_UI_ADAPTER]", e); }
+    enforceSupabaseUI();
   };
-  if (window.__SB_MONITORING_CACHE__) renderSupabaseMapped(window.__SB_MONITORING_CACHE__);
+  setInterval(enforceSupabaseUI, 1200);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enforceSupabaseUI);
+  else enforceSupabaseUI();
 })();
 </script>
 <!-- SB_UI_ADAPTER_END -->
