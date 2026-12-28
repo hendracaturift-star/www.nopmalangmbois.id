@@ -5737,7 +5737,7 @@
           const { data: clearedRows, error: clrErr } = await sb
             .from(SB_TABLES.UPDATE_TEAM)
             .update({ "Site ID": idleSiteVal, "Status": "" })
-            .in("No.", holderNos)
+            .in('"No."', holderNos)
             .select('"No.","TEAM","Site ID","Status"');
 
           if (clrErr) {
@@ -5758,7 +5758,7 @@
           const { data: delSc, error: delScErr } = await sb
             .from(SB_TABLES.SPESIAL_CASE)
             .delete()
-            .in("No.", scNos)
+            .in('"No."', scNos)
             .select('"No."');
           if (delScErr) {
             await rollbackAndFail(`Gagal hapus "Spesial case": ${delScErr.message}`, delScErr);
@@ -5786,7 +5786,7 @@
           const { data: relRows, error: relErr } = await sb
             .from(SB_TABLES.UPDATE_TEAM)
             .update({ "Site ID": idleSiteVal, "Status": "" })
-            .in("No.", holderNos)
+            .in('"No."', holderNos)
             .select('"No.","TEAM"');
           if (relErr || !relRows || relRows.length === 0) {
             await rollbackAndFail(
@@ -5818,7 +5818,7 @@
               "CLASS": classVal,
               "REMARK": cleanStatus
             })
-            .eq("No.", scRes.rows[0]["No."])
+            .eq('"No."', scRes.rows[0]["No."])
             .select('"No.","Kategori","SITE ID","REMARK"');
           savedSc = res.data;
           scSaveErr = res.error;
@@ -5883,7 +5883,7 @@
         const { data: relData, error: relErr } = await sb
           .from(SB_TABLES.UPDATE_TEAM)
           .update({ "Site ID": idleSiteVal, "Status": "" })
-          .in("No.", otherNos)
+          .in('"No."', otherNos)
           .select('"No.","TEAM","Site ID"');
         if (relErr) {
           await rollbackAndFail(`Gagal lepas tim lama: ${relErr.message}`, relErr);
@@ -5936,7 +5936,7 @@
                 const scResCleanup = await fetchSpecialRowsForSite();
                 if (!scResCleanup.err && scResCleanup.rows.length > 0) {
                     const scNos = scResCleanup.rows.map(r => r["No."]);
-                    await sb.from(SB_TABLES.SPESIAL_CASE).delete().in("No.", scNos);
+                    await sb.from(SB_TABLES.SPESIAL_CASE).delete().in('"No."', scNos);
                 }
             } catch (e) {
                 console.warn("[SB_CLEANUP] Gagal membersihkan Spesial case:", e);
