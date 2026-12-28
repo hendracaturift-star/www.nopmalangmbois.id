@@ -1085,7 +1085,7 @@
     <main class="flex-1 p-5 space-y-5 w-full">
 
         <!-- BARIS 1: 3 CARD KPI UTAMA -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="dashboard-card-glass border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-lg">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Site</span>
@@ -5568,7 +5568,7 @@
       const fetchSpecialRowsForSite = async () => {
         const { data: scAll, error: scErr } = await sb
           .from(SB_TABLES.SPESIAL_CASE)
-          .select('"No.","Kategori","SITE ID","CLASS","REMARK"');
+          .select('*');
         if (scErr) return { rows: [], err: scErr };
         const matched = (scAll || []).filter(r => normKey(r["SITE ID"]) === normKey(cleanSite));
         return { rows: matched, all: scAll || [], err: null };
@@ -5747,7 +5747,7 @@
           "Site ID": cleanSite,
           "Status": cleanStatus
         })
-        .eq("TEAM", matchedTeamRow["TEAM"])
+        .eq("No.", matchedTeamRow["No."])
         .select('*');
 
       if (saveErr) {
@@ -5884,7 +5884,6 @@
 
     const [dapotRows] = await Promise.all([
       needDapot ? fetchAllRows(SB_TABLES.DAPOT, dapotSelect, 1000) : Promise.resolve(null),
-      window.refreshLiveSheetsOnly(false),
       (!picDropdownConfig.loaded || forceReloadDapot) ? window.loadPicDropdownOptions() : Promise.resolve()
     ]);
 
@@ -5904,6 +5903,8 @@
         if (typeof filterAndRenderMarkers === "function") filterAndRenderMarkers(true);
       }
     }
+
+    await window.refreshLiveSheetsOnly(false);
 
     const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(2);
     if (statusEl) {
