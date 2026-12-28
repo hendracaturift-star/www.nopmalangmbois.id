@@ -5713,18 +5713,25 @@
         return;
       }
 
-      // Bersihkan jika site tersebut sebelumnya tercatat di "Spesial case"
-      const scResCleanup = await fetchSpecialRowsForSite();
-      if (!scResCleanup.err && scResCleanup.rows.length > 0) {
-        const scNos = scResCleanup.rows.map(r => r["No."]);
-        await sb.from(SB_TABLES.SPESIAL_CASE).delete().in("No.", scNos);
-      }
-
       delete savingSiteStatusMap[siteKey];
-      if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
-      console.info("[SB_UPDATE] Verified saved to Update Team:", saved);
-      setPicSyncStatusBadge("success", `Tersimpan: ${saved["TEAM"]} -> ${saved["Site ID"]}`);
-      setTimeout(() => window.refreshLiveSheetsOnly(false), 800);
+        if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
+        console.info("[SB_UPDATE] Verified saved to Update Team:", saved);
+        setPicSyncStatusBadge("success", `Tersimpan: ${saved["TEAM"]} -> ${saved["Site ID"]}`);
+
+        // Cleanup "Spesial case" di background, lalu langsung refresh dashboard tanpa jeda 800 ms
+        (async () => {
+            try {
+                const scResCleanup = await fetchSpecialRowsForSite();
+                if (!scResCleanup.err && scResCleanup.rows.length > 0) {
+                    const scNos = scResCleanup.rows.map(r => r["No."]);
+                    await sb.from(SB_TABLES.SPESIAL_CASE).delete().in("No.", scNos);
+                }
+            } catch (e) {
+                console.warn("[SB_CLEANUP] Gagal membersihkan Spesial case:", e);
+            } finally {
+                window.refreshLiveSheetsOnly(false);
+            }
+        })();
     } catch (err) {
       await rollbackAndFail(`Error simpan Supabase: ${err.message}`, err);
     }
