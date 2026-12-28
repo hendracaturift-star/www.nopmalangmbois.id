@@ -1,112 +1,56 @@
+
+Percakapan dengan Gemini
+mohon bantu migrasi dan perbaiki secrip html
+
+migrasi dari GAS dan spreadsheet ke supabase yang sesuai config
+
+langsung sesuaikan dan kirim file siap kirim
+
+Your HTML file is ready
+
+Ikon HTML
+MONITORING_SUPABASE_READY
+ HTML 
+File MONITORING_SUPABASE_READY.html sudah dimigrasi penuh dari GAS/Spreadsheet ke Supabase sesuai struktur tabel & view di Supabase Snippet Untitled query (3).csv dan konfigurasi URL/key yang ada di script Anda ([https://zzmwwtfiybnetlourzol.supabase.co](https://zzmwwtfiybnetlourzol.supabase.co)).
+
+Ringkasan Perbaikan & Migrasi Utama
+Pembersihan Patch Duplikat & Konflik
+
+Menghapus blok patch ganda/bentrok (SB_SYNC_LOCK, SUPABASE_FETCH_GUARD duplikat, SB_LOADER, SUPABASE_PRIMARY_HOOK, dan SB_UI_ADAPTER) lalu menggantinya dengan satu SUPABASE_MIGRATION_ENGINE yang bersih di akhir <body> serta satu tag @supabase/supabase-js@2 + inisialisasi window.sbClient di <head>.
+
+Pemetaan Langsung ke Skema Supabase
+
+DAPOT MASTER (loadMapData & pagination range()): membaca Siteid, SiteID, Site Name, Class SWFM, Longitude, Latitude, Kecamatan, Kabupaten, Site Owner, Transport, Genset, Type Battery, dan BBT Estimasi.
+
+v_update_team + Update Team + v_alarm_validation: memetakan seluruh baris tabel List Site Impact, panel kanan Status Team Lapangan, serta angka summary (Down, Mains Fail, Cell Down, Genset, Total Team, OTW, Onsite, Telkom).
+
+gps_team: mengambil koordinat live PIC (pic, cluster, lat, lng, gps_timestamp, updated_at) untuk marker GPS tracker.
+
+spesial_case_kategori & Update Team: sumber dropdown PIC & kategori spesial case (loadPicDropdownOptions).
+
+v_broadcast_messages: memuat isi message_whatsapp langsung untuk modal Broadcast WA.
+
+Simpan Perubahan PIC & Status Langsung ke Supabase
+
+Fungsi sendPicUpdateToGas2 sudah dialihkan ke window.sbClient.from("Update Team").update(...) sehingga perubahan PIC dan Status di tabel langsung tersimpan ke Supabase tanpa lewat GAS/Google Sheet.
+
+
+
+
+
+
+
+Gemini adalah AI dan dapat membuat kesalahan.
+
+Diproses dan dianalisis dalam kode
+
 <!-- ============================================================ -->
 <!-- >>>>>>>>>> MULAI TAHAP 1 DARI 3 (HEAD & STRUKTUR HTML) <<<<<< -->
 <!-- ============================================================ -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<!-- SB_SYNC_LOCK_START -->
-<script>
-(function () {
-  if (window.__SB_SYNC_LOCKED__) return;
-  window.__SB_SYNC_LOCKED__ = true;
-  window.__SB_FORCE_SHEETS__ = false;
-  var LEGACY_URL_RE = /docs\.google\.com\/spreadsheets|googleusercontent\.com\/.*sheet|gviz\/tq|script\.google\.com\/macros/i;
-  function isLegacyBlocked(url) {
-    if (!url || window.__SB_FORCE_SHEETS__) return false;
-    if (!window.sbClient && typeof window.sbLoadMonitoring !== "function") return false;
-    return LEGACY_URL_RE.test(String(url));
-  }
-  if (typeof window.fetch === "function" && !window.fetch.__sbLocked) {
-    var origFetch = window.fetch.bind(window);
-    var lockedFetch = function (input, init) {
-      var url = typeof input === "string" ? input : (input && input.url) || "";
-      if (isLegacyBlocked(url)) {
-        console.info("[SB_SYNC_LOCK] Blokir fetch Sheets/GAS:", url.slice(0, 100));
-        return Promise.resolve(new Response("{\"ok\":true,\"source\":\"supabase\"}", { status: 200, headers: { "Content-Type": "application/json" } }));
-      }
-      return origFetch(input, init);
-    };
-    lockedFetch.__sbLocked = true;
-    window.fetch = lockedFetch;
-  }
-  if (typeof XMLHttpRequest !== "undefined" && !XMLHttpRequest.prototype.__sbLocked) {
-    var origOpen = XMLHttpRequest.prototype.open;
-    var origSend = XMLHttpRequest.prototype.send;
-    XMLHttpRequest.prototype.open = function (method, url) {
-      this.__sbUrl = url;
-      this.__sbBlocked = isLegacyBlocked(url);
-      if (this.__sbBlocked) { console.info("[SB_SYNC_LOCK] Blokir XHR Sheets/GAS:", String(url).slice(0, 100)); return; }
-      return origOpen.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.send = function () {
-      if (this.__sbBlocked) return;
-      return origSend.apply(this, arguments);
-    };
-    XMLHttpRequest.prototype.__sbLocked = true;
-  }
-  if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function" && !navigator.sendBeacon.__sbLocked) {
-    var origBeacon = navigator.sendBeacon.bind(navigator);
-    var lockedBeacon = function (url) {
-      if (isLegacyBlocked(url)) { console.info("[SB_SYNC_LOCK] Blokir Beacon Sheets/GAS:", String(url).slice(0, 100)); return true; }
-      return origBeacon.apply(navigator, arguments);
-    };
-    lockedBeacon.__sbLocked = true;
-    navigator.sendBeacon = lockedBeacon;
-  }
-  window.sbSaveUpdateTeam = async function (payload) {
-    if (!window.sbClient || !payload) return { ok: false, reason: "no_client" };
-    var row = {
-      "Site ID": String(payload.site_id || "").trim(),
-      "TEAM": String(payload.pic || "").trim(),
-      "NO TLP": String(payload.no_tlp || "").trim(),
-      "Status": String(payload.status || "").trim(),
-      "Remark": String(payload.remark || "").trim()
-    };
-    var res = await window.sbClient.from("Update Team").upsert(row, { onConflict: "Site ID" });
-    if (!res.error && typeof window.sbLoadMonitoring === "function") { await window.sbLoadMonitoring(); }
-    return res;
-  };
-  function bindSupabaseSync() {
-    ["loadMapData", "refreshLiveSheetsOnly"].forEach(function (fnName) {
-      var fn = window[fnName];
-      if (typeof fn === "function" && !fn.__sbOnly) {
-        var nextFn = async function () {
-          if (typeof window.sbLoadMonitoring === "function") {
-            return await window.sbLoadMonitoring();
-          }
-          return await fn.apply(this, arguments);
-        };
-        nextFn.__sbOnly = true;
-        window[fnName] = nextFn;
-      }
-    });
-  }
-  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", bindSupabaseSync); } else { bindSupabaseSync(); }
-  setTimeout(bindSupabaseSync, 1500);
-})();
-</script>
-<!-- SB_SYNC_LOCK_END -->
-<!-- SUPABASE_FETCH_GUARD_START -->
-<script>
-(function () {
-  if (window.__SB_FETCH_GUARDED__) return;
-  window.__SB_FETCH_GUARDED__ = true;
-  window.__SB_FORCE_SHEETS__ = false;
-
-  const origFetch = window.fetch.bind(window);
-  window.fetch = function (input, init) {
-    const url = typeof input === "string" ? input : (input && input.url) || "";
-    const isGoogleSheets = /docs\.google\.com\/spreadsheets|googleusercontent\.com\/.*sheet|gviz\/tq/i.test(url);
-    if (isGoogleSheets && !window.__SB_FORCE_SHEETS__ && typeof window.sbLoadMonitoring === "function") {
-      console.info("[MONITORING] Blokir fetch Sheets (Supabase aktif):", url.slice(0, 90));
-      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
-    }
-    return origFetch(input, init);
-  };
-})();
-</script>
-<!-- SUPABASE_FETCH_GUARD_END -->
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>COMMAND CENTER - Monitoring NOP Malang Mbois</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1080,7 +1024,6 @@
   color: #f8fafc !important;
 }
 </style>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <!-- SB_CLIENT_INIT_START -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1100,27 +1043,7 @@
     <!-- TOP NAVBAR                                                   -->
     <!-- ============================================================ -->
     <header class="bg-[#111827]/80 backdrop-blur-md border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
-<!-- SUPABASE_FETCH_GUARD_START -->
-<script>
-(function () {
-  if (window.__SB_FETCH_GUARDED__) return;
-  window.__SB_FETCH_GUARDED__ = true;
-  window.__SB_FORCE_SHEETS__ = false;
-
-  const origFetch = window.fetch.bind(window);
-  window.fetch = function (input, init) {
-    const url = typeof input === "string" ? input : (input && input.url) || "";
-    const isGoogleSheets = /docs\.google\.com\/spreadsheets|googleusercontent\.com\/.*sheet|gviz\/tq/i.test(url);
-    if (isGoogleSheets && !window.__SB_FORCE_SHEETS__ && typeof window.sbLoadMonitoring === "function") {
-      console.info("[MONITORING] Blokir fetch Sheets (Supabase aktif):", url.slice(0, 90));
-      return Promise.resolve(new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }));
-    }
-    return origFetch(input, init);
-  };
-})();
-</script>
-<!-- SUPABASE_FETCH_GUARD_END -->
-        <div class="flex items-center gap-3">
+<div class="flex items-center gap-3">
             <button type="button" onclick="openTrackerTeamAccessModal()" aria-label="Buka Akses"
                 class="cmd-logo-btn">
                 <svg viewBox="0 0 546.38213 749.99997" class="cmd-logo-img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -1541,7 +1464,7 @@
 
             <div class="px-5 py-2.5 border-t border-slate-800/80 bg-[#0f172a]/80 rounded-b-xl flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                 <span id="impactPaginationInfo">Menampilkan 0 site</span>
-                <span>Perubahan PIC & Status tersimpan otomatis ke Google Sheet</span>
+                <span>Perubahan PIC & Status tersimpan otomatis ke Supabase</span>
             </div>
         </div>
     </main>
@@ -5315,151 +5238,435 @@
         }, 10000);
     </script>
   
-<!-- SUPABASE_PRIMARY_HOOK_START -->`n<script>
-(function () {
-  if (window.__SB_PRIMARY_HOOKED__) return;
-  window.__SB_PRIMARY_HOOKED__ = true;
-  function toArray(val) {
-    if (Array.isArray(val)) return val;
-    if (val && Array.isArray(val.data)) return val.data;
-    if (val && Array.isArray(val.rows)) return val.rows;
-    return [];
-  }
-  function applySupabasePayload(payload) {
-    if (!payload || typeof payload !== "object") return false;
-    var teamRows = toArray(payload.v_update_team || payload.updateTeam || payload.team);
-    var chartRows = toArray(payload.v_alarm_log_chart || payload.alarmLogChart || payload.chart);
-    var valRows = toArray(payload.v_alarm_validation || payload.alarmValidation || payload.validation);
-    var broadcastRows = toArray(payload.v_broadcast_messages || payload.broadcastMessages || payload.broadcast);
-    var siteRows = toArray(payload.v_dropdown_site_aktif || payload.dropdownSiteAktif || payload.sites);
-    if (![teamRows, chartRows, valRows, broadcastRows, siteRows].some(function(a){ return a.length > 0; })) return false;
-    window.__SB_MONITORING_CACHE__ = {
-      updatedAt: new Date().toISOString(),
-      v_update_team: teamRows,
-      v_alarm_log_chart: chartRows,
-      v_alarm_validation: valRows,
-      v_broadcast_messages: broadcastRows,
-      v_dropdown_site_aktif: siteRows
-    };
-    if (typeof window.onSupabaseMonitoringLoaded === "function") window.onSupabaseMonitoringLoaded(window.__SB_MONITORING_CACHE__);
-    if (typeof window.renderFromSupabase === "function") window.renderFromSupabase(window.__SB_MONITORING_CACHE__);
-    if (typeof window.updateDropdownSite === "function" && siteRows.length) window.updateDropdownSite(siteRows);
-    if (typeof window.renderBroadcastList === "function" && broadcastRows.length) window.renderBroadcastList(broadcastRows);
-    return true;
-  }
-  async function runSupabaseFirst(origFn, args) {
-    if (typeof window.sbLoadMonitoring === "function") {
-      try {
-        var res = await window.sbLoadMonitoring();
-        if (applySupabasePayload(res)) { console.info("[MONITORING] Data dimuat dari Supabase (primary)."); return res; }
-      } catch (err) { console.warn("[MONITORING] Supabase gagal, fallback ke Sheets/GAS:", err); }
-    }
-    if (typeof origFn === "function") return await origFn.apply(this, args || []);
-  }
-  function wrapGlobals() {
-    ["loadMapData", "refreshLiveSheetsOnly"].forEach(function(fnName) {
-      var orig = window[fnName];
-      if (typeof orig === "function" && !orig.__sbWrapped) {
-        var wrapped = async function() { return await runSupabaseFirst.call(this, orig, arguments); };
-        wrapped.__sbWrapped = true;
-        window[fnName] = wrapped;
-      }
-    });
-  }
-  function init() { wrapGlobals(); if (typeof window.sbLoadMonitoring === "function") runSupabaseFirst(null, []); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-})();
-</script>
-<!-- SUPABASE_PRIMARY_HOOK_END -->
-</style>
-<!-- SB_UI_ADAPTER_START -->
+<!-- SUPABASE_MIGRATION_ENGINE_START -->
 <script>
 (function () {
-  if (window.__SB_UI_ADAPTER_V2__) return;
-  window.__SB_UI_ADAPTER_V2__ = true;
-  function norm(v) { return String(v == null ? "" : v).trim().toUpperCase(); }
-  function setCardValue(labelRegex, valueText) {
-    var nodes = Array.prototype.slice.call(document.querySelectorAll("div, section, article"));
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
-      if (el.children.length > 6) continue;
-      var txt = (el.innerText || "").trim();
-      if (labelRegex.test(txt) && txt.length < 180) {
-        var nums = Array.prototype.slice.call(el.querySelectorAll("div, span, strong, b, h1, h2, h3")).filter(function(n){
-          return n.children.length === 0 && /^\d[\d.,]*$/.test((n.innerText || "").trim());
-        });
-        if (nums.length && nums[0].textContent !== String(valueText)) {
-          nums[0].textContent = String(valueText);
-        }
-        return;
-      }
-    }
-  }
-  function bindRowSelectsToSupabase() {
-    var rows = Array.prototype.slice.call(document.querySelectorAll("table tbody tr"));
-    rows.forEach(function(tr){
-      if (tr.dataset.sbBound === "1") return;
-      var selects = Array.prototype.slice.call(tr.querySelectorAll("select"));
-      if (!selects.length) return;
-      tr.dataset.sbBound = "1";
-      var tds = Array.prototype.slice.call(tr.querySelectorAll("td"));
-      var siteId = ((tds[1] && tds[1].innerText) || "").trim();
-      selects.forEach(function(sel, idx){
-        sel.addEventListener("change", function(){
-          if (typeof window.sbSaveUpdateTeam !== "function" || !siteId) return;
-          var picVal = (selects[0] && selects[0].value) || "";
-          var stVal  = (selects[1] && selects[1].value) || sel.value || "";
-          window.sbSaveUpdateTeam({
-            site_id: siteId,
-            pic: idx === 0 ? sel.value : picVal,
-            status: idx > 0 ? sel.value : stVal,
-            remark: ((tds[tds.length - 1] && tds[tds.length - 1].innerText) || "").trim()
-          }).then(function(r){
-            if (r && !r.error) console.info("[SB_SYNC] Tersimpan ke Supabase Update Team:", siteId);
-          }).catch(function(e){ console.warn("[SB_SYNC] Gagal simpan ke Supabase:", e); });
-        });
-      });
-    });
-  }
-  function enforceSupabaseUI() {
-    var cache = window.__SB_MONITORING_CACHE__;
-    if (!cache) return;
-    var valRows  = Array.isArray(cache.v_alarm_validation) ? cache.v_alarm_validation : [];
-    var teamRows = Array.isArray(cache.v_update_team) ? cache.v_update_team : [];
-    var down = 0, mf = 0, telkom = 0, hasDown = false, hasMf = false, hasTel = false;
-    for (var i = 0; i < valRows.length; i++) {
-      var r = valRows[i] || {};
-      var kat = norm(r.kategori);
-      var n = Number(r.total_site_unik != null ? r.total_site_unik : r.total_baris_mae);
-      if (isNaN(n)) n = 0;
-      if (kat === "SITE_DOWN" || kat.indexOf("DOWN") >= 0 && kat.indexOf("CELL") < 0) { down += n; hasDown = true; }
-      if (kat === "MAINS_FAIL" || kat.indexOf("MAINS") >= 0) { mf += n; hasMf = true; }
-      if (kat.indexOf("TELKOM") >= 0) { telkom += n; hasTel = true; }
-    }
-    if (hasDown) setCardValue(/\bTOTAL\s*DOWN\b/i, down);
-    if (hasMf)   setCardValue(/\bMAINS\s*FAIL\b/i, mf);
-    if (hasTel)  setCardValue(/\bTELKOM\b/i, telkom);
-    if (teamRows.length) setCardValue(/\bTOTAL\s*TEAM\b/i, teamRows.length);
-    Array.prototype.slice.call(document.querySelectorAll("div, span, p")).forEach(function(el){
-      if (el.children.length === 0 && /Perubahan PIC & Status tersimpan otomatis ke Google Sheet/i.test(el.textContent || "")) {
-        el.textContent = "Perubahan PIC & Status tersimpan ke Supabase (Update Team)";
-      }
-    });
-    bindRowSelectsToSupabase();
-  }
-  var origHook = window.onSupabaseMonitoringLoaded;
-  window.onSupabaseMonitoringLoaded = function (cache) {
-    if (typeof origHook === "function") { try { origHook(cache); } catch (_) {} }
-    enforceSupabaseUI();
+  "use strict";
+
+  const SB_TABLES = {
+    DAPOT: "DAPOT MASTER",
+    UPDATE_TEAM: "Update Team",
+    SPESIAL_CASE: "Spesial case",
+    SPESIAL_CASE_KAT: "spesial_case_kategori",
+    GPS_TEAM: "gps_team",
+    V_UPDATE_TEAM: "v_update_team",
+    V_ALARM_VALIDATION: "v_alarm_validation",
+    V_BROADCAST: "v_broadcast_messages",
+    V_DROPDOWN_SITE: "v_dropdown_site_aktif",
+    V_ALARM_LOG_CHART: "v_alarm_log_chart"
   };
-  setInterval(enforceSupabaseUI, 1200);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enforceSupabaseUI);
-  else enforceSupabaseUI();
+
+  function getSb() {
+    return window.sbClient || null;
+  }
+
+  function formatWibDateTime(val) {
+    if (!val) return "";
+    const s = String(val).trim();
+    if (!s || s === "-" || s === "null") return "";
+    const dt = new Date(s);
+    if (isNaN(dt.getTime())) return s;
+    const dd = String(dt.getDate()).padStart(2, "0");
+    const mm = String(dt.getMonth() + 1).padStart(2, "0");
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mi = String(dt.getMinutes()).padStart(2, "0");
+    return `${dd}/${mm} ${hh}:${mi}`;
+  }
+
+  // Paginated fetch helper for large tables (DAPOT MASTER)
+  async function fetchAllRows(tableName, selectCols, pageSize = 1000) {
+    const sb = getSb();
+    if (!sb) return [];
+    let all = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await sb
+        .from(tableName)
+        .select(selectCols)
+        .range(from, from + pageSize - 1);
+      if (error) {
+        console.warn("[SB] Gagal fetch", tableName, error.message);
+        break;
+      }
+      if (!data || data.length === 0) break;
+      all = all.concat(data);
+      if (data.length < pageSize) break;
+      from += pageSize;
+    }
+    return all;
+  }
+
+  // Convert Supabase DAPOT MASTER rows -> exact format expected by parseDapotRows()
+  function mapDapotToLegacyMatrix(rows) {
+    const header = new Array(68).fill("");
+    header[6] = "SiteID"; header[7] = "Site Name"; header[10] = "Class SWFM";
+    header[16] = "Longitude"; header[17] = "Latitude"; header[19] = "Kecamatan";
+    header[20] = "Kabupaten"; header[24] = "Site Owner"; header[25] = "Transport";
+    header[34] = "Genset"; header[65] = "Type Battery"; header[67] = "BBT Estimasi";
+    const matrix = [header];
+    (rows || []).forEach(r => {
+      const row = new Array(68).fill("");
+      row[6]  = r["SiteID"] || r["Siteid"] || "";
+      row[7]  = r["Site Name"] || "";
+      row[10] = r["Class SWFM"] || "";
+      row[16] = r["Longitude"] != null ? String(r["Longitude"]) : "";
+      row[17] = r["Latitude"] != null ? String(r["Latitude"]) : "";
+      row[19] = r["Kecamatan"] || "";
+      row[20] = r["Kabupaten"] || "";
+      row[24] = r["Site Owner"] || "";
+      row[25] = r["Transport"] || "";
+      row[34] = r["Genset"] || "";
+      row[65] = r["Type Battery"] || "";
+      row[67] = r["BBT Estimasi"] || "";
+      matrix.push(row);
+    });
+    return matrix;
+  }
+
+  // Convert Supabase v_update_team + Update Team -> exact matrix expected by parseUpdateTeamData()
+  function mapUpdateTeamToLegacyMatrix(vRows, teamMasterRows, valRows) {
+    const header = [
+      "Kabupaten", "Site ID", "Class", "Cluster", "Mains Fail",
+      "Down", "Cell Down", "Genset", "Est BBT", "Real BBT",
+      "Durasi", "PIC", "Status", "Remark", "", "", "", "", "TEAM", "", "Site ID", "Class", "Status"
+    ];
+    const matrix = [header];
+
+    // Summary counters from v_alarm_validation for O/P columns
+    let cDown = 0, cMf = 0, cCell = 0, cGenset = 0;
+    (valRows || []).forEach(v => {
+      const k = String(v.kategori || "").toUpperCase();
+      const n = Number(v.total_site_unik != null ? v.total_site_unik : v.total_baris_mae) || 0;
+      if (k === "SITE_DOWN" || (k.includes("DOWN") && !k.includes("CELL"))) cDown += n;
+      else if (k === "MAINS_FAIL" || k.includes("MAINS")) cMf += n;
+      else if (k.includes("CELL")) cCell += n;
+      else if (k.includes("GENSET")) cGenset += n;
+    });
+
+    const teams = Array.isArray(teamMasterRows) ? teamMasterRows : [];
+    const totalTeam = teams.length;
+    let otw = 0, onsite = 0, telkom = 0;
+    teams.forEach(t => {
+      const st = String(t["Status"] || "").toUpperCase();
+      if (st.includes("ONSITE")) onsite++;
+      else if (st.includes("PERJALANAN") || st.includes("OTW")) otw++;
+      else if (st.includes("TELKOM")) telkom++;
+    });
+
+    // Map site_id -> class lookup from v_update_team
+    const siteClassMap = {};
+    (vRows || []).forEach(vr => {
+      if (vr.site_id) siteClassMap[String(vr.site_id).trim().toUpperCase()] = vr.class || "-";
+    });
+
+    const maxLen = Math.max((vRows || []).length, teams.length, 8);
+    for (let i = 0; i < maxLen; i++) {
+      const row = new Array(23).fill("");
+      const vr = (vRows || [])[i];
+      if (vr) {
+        row[0]  = vr.kabupaten || "-";
+        row[1]  = vr.site_id || "";
+        row[2]  = vr.class || "-";
+        row[3]  = vr.cluster || "-";
+        row[4]  = formatWibDateTime(vr.time_mains_fail_wib);
+        row[5]  = formatWibDateTime(vr.time_down_wib);
+        row[6]  = formatWibDateTime(vr.time_cell_down_wib);
+        row[7]  = formatWibDateTime(vr.time_genset_wib);
+        row[8]  = vr.bbt_estimasi || "-";
+        row[9]  = vr.bbt_real || "-";
+        row[10] = vr.durasi || "-";
+        row[11] = vr.pic || "";
+        row[12] = vr.status || "";
+        row[13] = vr.remark || "";
+      }
+
+      // Summary labels & values in cols O(14) & P(15)
+      if (i === 0) { row[14] = "DOWN";       row[15] = "TOTAL TEAM"; }
+      if (i === 1) { row[14] = String(cDown); row[15] = String(totalTeam); }
+      if (i === 2) { row[14] = "MAINS FAIL"; row[15] = "OTW"; }
+      if (i === 3) { row[14] = String(cMf);   row[15] = String(otw); }
+      if (i === 4) { row[14] = "CELL DOWN";  row[15] = "ONSITE"; }
+      if (i === 5) { row[14] = String(cCell); row[15] = String(onsite); }
+      if (i === 6) { row[14] = "GENSET";     row[15] = "TELKOM"; }
+      if (i === 7) { row[14] = String(cGenset); row[15] = String(telkom); }
+
+      // Right-side team tracker in cols S(18), U(20), V(21), W(22)
+      const tm = teams[i];
+      if (tm) {
+        const sId = String(tm["Site ID"] || "-").trim();
+        row[18] = tm["TEAM"] || "-";
+        row[20] = sId || "-";
+        row[21] = siteClassMap[sId.toUpperCase()] || "-";
+        row[22] = tm["Status"] || "-";
+      }
+      matrix.push(row);
+    }
+    return matrix;
+  }
+
+  // Convert Supabase gps_team rows -> legacy format for parseGpsTeamRows()
+  function mapGpsToLegacyMatrix(rows) {
+    const matrix = [["Nama", "Cluster", "Lat", "Lng", "Update"]];
+    (rows || []).forEach(r => {
+      matrix.push([
+        r.pic || "",
+        r.cluster || "NOP Malang",
+        r.lat != null ? String(r.lat) : "",
+        r.lng != null ? String(r.lng) : "",
+        r.gps_timestamp || formatWibDateTime(r.updated_at) || "-"
+      ]);
+    });
+    return matrix;
+  }
+
+  // Load dropdown options (Team from "Update Team" + Special Case from "spesial_case_kategori")
+  window.loadPicDropdownOptions = async function () {
+    const sb = getSb();
+    if (!sb) return;
+    try {
+      const [teamRes, katRes] = await Promise.all([
+        sb.from(SB_TABLES.UPDATE_TEAM).select('"TEAM"'),
+        sb.from(SB_TABLES.SPESIAL_CASE_KAT).select("nama_kategori")
+      ]);
+      const teams = [];
+      const seenTeam = new Set();
+      (teamRes.data || []).forEach(r => {
+        const name = String(r["TEAM"] || "").trim();
+        if (!name || name === "-") return;
+        const up = name.toUpperCase();
+        if (!seenTeam.has(up)) {
+          seenTeam.add(up);
+          teams.push({ name, statusType: "dropdown" });
+        }
+      });
+
+      const others = [];
+      const seenOther = new Set();
+      (katRes.data || []).forEach(r => {
+        const name = String(r.nama_kategori || "").trim();
+        if (!name || name === "-") return;
+        const up = name.toUpperCase();
+        if (!seenTeam.has(up) && !seenOther.has(up)) {
+          seenOther.add(up);
+          others.push({ name, statusType: "text" });
+        }
+      });
+
+      if (teams.length > 0) picDropdownConfig.teamDropdownList = teams;
+      if (others.length > 0) picDropdownConfig.otherTextList = others;
+      picDropdownConfig.loaded = true;
+      if (typeof savePicDropdownToCache === "function") savePicDropdownToCache();
+      if (typeof patchAllPicSelectOptionsInPlace === "function") patchAllPicSelectOptionsInPlace();
+    } catch (e) {
+      console.warn("[SB] loadPicDropdownOptions error:", e);
+    }
+  };
+
+  // Save PIC & Status directly to Supabase "Update Team" (no GAS/Sheets!)
+  window.sendPicUpdateToGas2 = async function (siteId, pic, status, clear = false) {
+    const sb = getSb();
+    const cleanSite = String(siteId || "").trim();
+    if (!cleanSite) return;
+    if (!sb) {
+      setPicSyncStatusBadge("error", "Supabase client belum siap");
+      return;
+    }
+
+    const siteKey = cleanSite.toUpperCase();
+    savingSiteStatusMap[siteKey] = true;
+    localPicOverrides[siteKey] = {
+      pic: clear ? "" : pic,
+      status: clear ? "" : status,
+      ts: Date.now()
+    };
+
+    if (typeof applyOptimisticCrossCardSync === "function") {
+      applyOptimisticCrossCardSync(cleanSite, pic, status, clear);
+    }
+    if (typeof patchSingleImpactRowDOM === "function") {
+      patchSingleImpactRowDOM(cleanSite);
+    }
+    setPicSyncStatusBadge("saving", `Menyimpan ${cleanSite} ke Supabase...`);
+
+    try {
+      const payload = {
+        "Site ID": cleanSite,
+        "TEAM": clear ? "" : String(pic || "").trim(),
+        "Status": clear ? "" : String(status || "").trim()
+      };
+
+      // Update by Site ID first; if no row updated, insert/upsert cleanly
+      const { data: updatedRows, error: updErr } = await sb
+        .from(SB_TABLES.UPDATE_TEAM)
+        .update({
+          "TEAM": payload["TEAM"],
+          "Status": payload["Status"]
+        })
+        .eq("Site ID", cleanSite)
+        .select();
+
+      let finalErr = updErr;
+      if (!updErr && (!updatedRows || updatedRows.length === 0) && !clear && pic) {
+        // Assign the selected team's row to this Site ID
+        const { error: teamUpdErr } = await sb
+          .from(SB_TABLES.UPDATE_TEAM)
+          .update({
+            "Site ID": cleanSite,
+            "Status": payload["Status"]
+          })
+          .eq("TEAM", payload["TEAM"]);
+        finalErr = teamUpdErr;
+      }
+
+      delete savingSiteStatusMap[siteKey];
+      if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
+
+      if (finalErr) {
+        setPicSyncStatusBadge("error", `Gagal simpan: ${finalErr.message}`);
+      } else {
+        setPicSyncStatusBadge("success", `Tersimpan di Supabase (${cleanSite})`);
+        setTimeout(() => window.refreshLiveSheetsOnly(false), 1200);
+      }
+    } catch (err) {
+      delete savingSiteStatusMap[siteKey];
+      if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
+      setPicSyncStatusBadge("error", `Error: ${err.message}`);
+    }
+  };
+
+  // Load Broadcast text directly from Supabase view v_broadcast_messages
+  window.loadBcTextFromSheetAndGas = async function () {
+    const sb = getSb();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from(SB_TABLES.V_BROADCAST)
+          .select("*")
+          .limit(1);
+        if (!error && data && data.length > 0 && data[0].message_whatsapp) {
+          return {
+            text: data[0].message_whatsapp,
+            source: "Supabase (v_broadcast_messages)"
+          };
+        }
+      } catch (e) {
+        console.warn("[SB] Broadcast view error:", e);
+      }
+    }
+    return {
+      text: "Data broadcast belum tersedia di v_broadcast_messages.",
+      source: "Supabase (v_broadcast_messages)"
+    };
+  };
+
+  // Core live refresh from Supabase
+  window.refreshLiveSheetsOnly = async function (showStatus = false) {
+    const sb = getSb();
+    const statusEl = document.getElementById("loadStatus");
+    if (!sb) {
+      if (statusEl) statusEl.innerText = "Supabase offline";
+      return;
+    }
+    if (showStatus && statusEl) statusEl.innerText = "Sinkronisasi Supabase...";
+
+    try {
+      const [vUtRes, tmRes, valRes, gpsRes] = await Promise.all([
+        sb.from(SB_TABLES.V_UPDATE_TEAM).select("*"),
+        sb.from(SB_TABLES.UPDATE_TEAM).select('"TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
+        sb.from(SB_TABLES.V_ALARM_VALIDATION).select("*"),
+        sb.from(SB_TABLES.GPS_TEAM).select("*")
+      ]);
+
+      const utMatrix = mapUpdateTeamToLegacyMatrix(vUtRes.data || [], tmRes.data || [], valRes.data || []);
+      const gpsMatrix = mapGpsToLegacyMatrix(gpsRes.data || []);
+
+      if (typeof applyLiveSheetsPayload === "function") {
+        applyLiveSheetsPayload(utMatrix, gpsMatrix);
+      }
+
+      if (statusEl) {
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        statusEl.innerText = `Supabase Live • ${nowStr}`;
+      }
+    } catch (err) {
+      console.warn("[SB] refreshLiveSheetsOnly error:", err);
+      if (statusEl) statusEl.innerText = "Gagal sync Supabase";
+    }
+  };
+
+  // Full load (DAPOT MASTER + live views) from Supabase
+  window.loadMapData = async function (forceReloadDapot = false) {
+    const sb = getSb();
+    const statusEl = document.getElementById("loadStatus");
+    const startTime = performance.now();
+    if (!sb) {
+      if (statusEl) statusEl.innerText = "Supabase client belum siap";
+      return;
+    }
+
+    const localCache = (typeof loadDapotCacheFromLocal === "function") ? loadDapotCacheFromLocal(false) : null;
+    if (!forceReloadDapot && localCache && !cachedDapotParsed) {
+      cachedDapotParsed = localCache;
+      lastInvalidCoordRows = localCache.invalidCoordRows || [];
+      if (typeof updateInvalidCoordAlertBadge === "function") updateInvalidCoordAlertBadge();
+      if (typeof filterAndRenderMarkers === "function") filterAndRenderMarkers(true);
+      if (statusEl) statusEl.innerText = "Cache peta aktif, menarik live Supabase...";
+    } else if (statusEl) {
+      statusEl.innerText = "Memuat data dari Supabase...";
+    }
+
+    const needDapot = forceReloadDapot || !localCache;
+    const dapotSelect = '"Siteid","SiteID","Site Name","Class SWFM","Longitude","Latitude","Kecamatan","Kabupaten","Site Owner","Transport","Genset","Type Battery","BBT Estimasi"';
+
+    const [dapotRows] = await Promise.all([
+      needDapot ? fetchAllRows(SB_TABLES.DAPOT, dapotSelect, 1000) : Promise.resolve(null),
+      window.refreshLiveSheetsOnly(false),
+      (!picDropdownConfig.loaded || forceReloadDapot) ? window.loadPicDropdownOptions() : Promise.resolve()
+    ]);
+
+    if (Array.isArray(dapotRows) && dapotRows.length > 0) {
+      const dapotMatrix = mapDapotToLegacyMatrix(dapotRows);
+      const parsedDapot = parseDapotRows(dapotMatrix);
+      if (parsedDapot.sites.length > 0) {
+        cachedDapotParsed = parsedDapot;
+        lastInvalidCoordRows = parsedDapot.invalidCoordRows;
+        if (typeof saveDapotCacheToLocal === "function") saveDapotCacheToLocal(parsedDapot);
+        if (typeof updateInvalidCoordAlertBadge === "function") updateInvalidCoordAlertBadge();
+        if (Object.keys(markerRegistryByKey).length !== parsedDapot.sites.length) {
+          activeMarkers.forEach(m => m.remove());
+          activeMarkers = [];
+          markerRegistryByKey = {};
+        }
+        if (typeof filterAndRenderMarkers === "function") filterAndRenderMarkers(true);
+      }
+    }
+
+    const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(2);
+    if (statusEl) {
+      const nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      statusEl.innerText = `Supabase (${elapsedSec}s) • ${nowStr}`;
+    }
+  };
+
+  window.sbLoadMonitoring = async function () {
+    return await window.refreshLiveSheetsOnly(false);
+  };
+
+  // Trigger initial clean load after DOM is ready
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      window.loadMapData(false);
+    });
+  } else {
+    window.loadMapData(false);
+  }
 })();
 </script>
-<!-- SB_UI_ADAPTER_END -->
+<!-- SUPABASE_MIGRATION_ENGINE_END -->
 </body>
 </html>
 <!-- ============================================================ -->
 <!-- >>>>>>>>>> AKHIR TAHAP 3 DARI 3 (SELESAI) <<<<<<<<<<<<<<<<<<< -->
 <!-- ============================================================ -->
+MONITORING_SUPABASE_READY.html
+Menampilkan MONITORING_SUPABASE_READY.html.
