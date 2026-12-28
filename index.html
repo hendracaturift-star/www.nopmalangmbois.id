@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal — NOP Malang Mbois</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #f97316;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(249, 115, 22, 0.12), transparent 38%),
+        var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+      flex: 1;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      background: linear-gradient(135deg, var(--danger), #ef4444);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.28);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .clock {
+      font-size: 13px;
+      color: #e2e8f0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero {
+      margin-top: 26px;
+      padding: 28px 24px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #86efac;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+
+    h1 {
+      margin: 14px 0 8px;
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:hover:not(.disabled) {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    .card.disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .badge-soon {
+      align-self: flex-start;
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 18px 20px 26px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">N</div>
+        <div>
+          <div class="brand-title">NOP MALANG MBOIS</div>
+          <div class="brand-sub">Portal Operasional &amp; Monitoring</div>
+        </div>
+      </div>
+      <div class="clock" id="clockWIB">Memuat waktu WIB...</div>
+    </header>
+
+    <section class="hero">
+      <span class="pill"><span class="dot"></span> Cloudflare Workers Active</span>
+      <h1>Command Center &amp; Layanan Lapangan</h1>
+      <p>
+        Halaman pembuka resmi untuk akses cepat ke dashboard monitoring site, alarm,
+        status tim lapangan, serta modul operasional NOP Malang Mbois.
+      </p>
+    </section>
+
+    <section class="grid" aria-label="Menu Utama">
+      <a class="card" href="/MONITORING">
+        <div>
+          <h2>Command Center Monitoring</h2>
+          <p>Pantau total site, site down, mains fail, peta alarm, dan status tim lapangan secara real-time.</p>
+        </div>
+        <span class="cta">Buka Monitoring →</span>
+      </a>
+
+      <div class="card disabled" aria-disabled="true">
+        <div>
+          <span class="badge-soon">Segera Hadir</span>
+          <h2 style="margin-top: 10px;">Tracker &amp; Update PIC</h2>
+          <p>Formulir cepat pembaruan progres kunjungan site dan koordinasi tim lapangan.</p>
+        </div>
+        <span class="cta" style="color: var(--muted);">Belum diaktifkan</span>
+      </div>
+
+      <div class="card disabled" aria-disabled="true">
+        <div>
+          <span class="badge-soon">Segera Hadir</span>
+          <h2 style="margin-top: 10px;">Rekap &amp; Broadcast</h2>
+          <p>Ringkasan laporan harian, area impact, dan template komunikasi tim.</p>
+        </div>
+        <span class="cta" style="color: var(--muted);">Belum diaktifkan</span>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    nopmalangmbois.id · Dikelola untuk kebutuhan internal operasional
+  </footer>
+
+  <script>
+    const clockEl = document.getElementById('clockWIB');
+    const fmt = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+
+    function tick() {
+      clockEl.textContent = fmt.format(new Date()).replace(/\./g, ':') + ' WIB';
+    }
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
