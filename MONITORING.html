@@ -7,6 +7,7 @@
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>COMMAND CENTER - Monitoring NOP Malang Mbois</title>
+    <link rel="icon" href="data:,">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -5182,7 +5183,7 @@
         // ============================================================
         // INISIALISASI & AUTO-REFRESH SMART (ANTI-FLICKER)
         // ============================================================
-        loadMapData(false);
+        // Initial load dijalankan oleh SUPABASE_MIGRATION_ENGINE di bawah (hindari double fetch ke Google Sheets).
 
         setInterval(() => {
             if (document.hidden) return;
@@ -5416,10 +5417,36 @@
     }
   };
 
-  // Save PIC & Status directly to Supabase "Update Team" (no GAS/Sheets!)
+  // Deteksi format nilai kosong untuk kolom "Site ID" (NOT NULL) pada tabel "Update Team"
+  function detectIdleSiteValue(rows) {
+    let dashCount = 0;
+    let emptyCount = 0;
+    (rows || []).forEach(r => {
+      const s = String(r["Site ID"] ?? "").trim();
+      const st = String(r["Status"] ?? "").trim();
+      if (!st || st === "-") {
+        if (s === "-") dashCount++;
+        else if (s === "") emptyCount++;
+      }
+    });
+    return dashCount > emptyCount ? "-" : "";
+  }
+
+  function normKey(v) {
+    return String(v ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+  }
+
+  // Pastikan error & 0-row update (misal diblokir RLS) tidak pernah menampilkan "Tersimpan" palsu
+  function buildRlsOrZeroRowMsg(tableName, actionDesc) {
+    return `Gagal ${actionDesc}: 0 baris berubah di tabel "${tableName}". Cek RLS Policy (UPDATE/INSERT/DELETE untuk role anon) di Supabase!`;
+  }
+
+  // Save PIC & Status directly to Supabase ("Update Team" / "Spesial case") with strict verification
   window.sendPicUpdateToGas2 = async function (siteId, pic, status, clear = false) {
     const sb = getSb();
     const cleanSite = String(siteId || "").trim();
+    const cleanPic = clear ? "" : String(pic || "").trim();
+    const cleanStatus = clear ? "" : String(status || "").trim();
     if (!cleanSite) return;
     if (!sb) {
       setPicSyncStatusBadge("error", "Supabase client belum siap");
@@ -5429,62 +5456,272 @@
     const siteKey = cleanSite.toUpperCase();
     savingSiteStatusMap[siteKey] = true;
     localPicOverrides[siteKey] = {
-      pic: clear ? "" : pic,
-      status: clear ? "" : status,
+      pic: cleanPic,
+      status: cleanStatus,
       ts: Date.now()
     };
 
     if (typeof applyOptimisticCrossCardSync === "function") {
-      applyOptimisticCrossCardSync(cleanSite, pic, status, clear);
+      applyOptimisticCrossCardSync(cleanSite, cleanPic, cleanStatus, clear);
     }
     if (typeof patchSingleImpactRowDOM === "function") {
       patchSingleImpactRowDOM(cleanSite);
     }
     setPicSyncStatusBadge("saving", `Menyimpan ${cleanSite} ke Supabase...`);
 
+    const rollbackAndFail = async (msg, debugObj) => {
+      console.error("[SB_UPDATE] " + msg, debugObj || "");
+      delete localPicOverrides[siteKey];
+      delete savingSiteStatusMap[siteKey];
+      setPicSyncStatusBadge("error", msg);
+      await window.refreshLiveSheetsOnly(false);
+    };
+
     try {
-      const payload = {
-        "Site ID": cleanSite,
-        "TEAM": clear ? "" : String(pic || "").trim(),
-        "Status": clear ? "" : String(status || "").trim()
+      // 1. Ambil seluruh master baris "Update Team" (kecil, ~35-50 baris) agar update tepat sasaran via "No."
+      const { data: teamRows, error: fetchErr } = await sb
+        .from(SB_TABLES.UPDATE_TEAM)
+        .select('"No.","TEAM","Site ID","Status","CLUSTER","NO TLP"');
+
+      if (fetchErr) {
+        await rollbackAndFail(`Gagal baca "Update Team": ${fetchErr.message}`, fetchErr);
+        return;
+      }
+      if (!Array.isArray(teamRows) || teamRows.length === 0) {
+        await rollbackAndFail(`Tabel "Update Team" kosong / SELECT diblokir RLS.`, teamRows);
+        return;
+      }
+
+      const idleSiteVal = detectIdleSiteValue(teamRows);
+      const holders = teamRows.filter(r => normKey(r["Site ID"]) === normKey(cleanSite));
+
+      // Cek apakah PIC yang dipilih adalah tim reguler atau kategori spesial case
+      const entryMeta = (typeof getPicEntryMeta === "function") ? getPicEntryMeta(cleanPic) : { type: "dropdown" };
+      const matchedTeamRow = cleanPic
+        ? teamRows.find(r => normKey(r["TEAM"]) === normKey(cleanPic))
+        : null;
+      const isSpecialCase = !clear && cleanPic && (!matchedTeamRow && entryMeta.type === "text");
+
+      // Ambil baris "Spesial case" terkait site ini (jika ada) untuk dibersihkan / diupdate
+      const fetchSpecialRowsForSite = async () => {
+        const { data: scAll, error: scErr } = await sb
+          .from(SB_TABLES.SPESIAL_CASE)
+          .select('"No.","Kategori","SITE ID","CLASS","REMARK"');
+        if (scErr) return { rows: [], err: scErr };
+        const matched = (scAll || []).filter(r => normKey(r["SITE ID"]) === normKey(cleanSite));
+        return { rows: matched, all: scAll || [], err: null };
       };
 
-      // Update by Site ID first; if no row updated, insert/upsert cleanly
-      const { data: updatedRows, error: updErr } = await sb
+      // --- KASUS A: CLEAR (-- Pilih PIC --) ---
+      if (clear) {
+        let clearedAny = false;
+        if (holders.length > 0) {
+          const holderNos = holders.map(r => r["No."]);
+          const { data: clearedRows, error: clrErr } = await sb
+            .from(SB_TABLES.UPDATE_TEAM)
+            .update({ "Site ID": idleSiteVal, "Status": "" })
+            .in("No.", holderNos)
+            .select('"No.","TEAM","Site ID","Status"');
+
+          if (clrErr) {
+            await rollbackAndFail(`Gagal kosongkan "Update Team": ${clrErr.message}`, clrErr);
+            return;
+          }
+          if (!clearedRows || clearedRows.length === 0) {
+            await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "kosongkan penugasan"), { holderNos });
+            return;
+          }
+          clearedAny = true;
+          console.info("[SB_UPDATE] Cleared Update Team:", clearedRows);
+        }
+
+        const scRes = await fetchSpecialRowsForSite();
+        if (!scRes.err && scRes.rows.length > 0) {
+          const scNos = scRes.rows.map(r => r["No."]);
+          const { data: delSc, error: delScErr } = await sb
+            .from(SB_TABLES.SPESIAL_CASE)
+            .delete()
+            .in("No.", scNos)
+            .select('"No."');
+          if (delScErr) {
+            await rollbackAndFail(`Gagal hapus "Spesial case": ${delScErr.message}`, delScErr);
+            return;
+          }
+          if (!delSc || delSc.length === 0) {
+            await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.SPESIAL_CASE, "hapus spesial case"), { scNos });
+            return;
+          }
+          clearedAny = true;
+        }
+
+        delete savingSiteStatusMap[siteKey];
+        if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
+        setPicSyncStatusBadge("success", clearedAny ? `PIC dikosongkan (${cleanSite})` : `Site sudah kosong (${cleanSite})`);
+        setTimeout(() => window.refreshLiveSheetsOnly(false), 600);
+        return;
+      }
+
+      // --- KASUS B: KATEGORI SPESIAL CASE (simpan ke tabel "Spesial case") ---
+      if (isSpecialCase) {
+        // Lepaskan dulu jika site sebelumnya dipegang tim reguler di "Update Team"
+        if (holders.length > 0) {
+          const holderNos = holders.map(r => r["No."]);
+          const { data: relRows, error: relErr } = await sb
+            .from(SB_TABLES.UPDATE_TEAM)
+            .update({ "Site ID": idleSiteVal, "Status": "" })
+            .in("No.", holderNos)
+            .select('"No.","TEAM"');
+          if (relErr || !relRows || relRows.length === 0) {
+            await rollbackAndFail(
+              relErr ? `Gagal lepas tim lama: ${relErr.message}` : buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "lepas tim lama"),
+              relErr || { holderNos }
+            );
+            return;
+          }
+        }
+
+        const scRes = await fetchSpecialRowsForSite();
+        if (scRes.err) {
+          await rollbackAndFail(`Gagal baca "Spesial case": ${scRes.err.message}`, scRes.err);
+          return;
+        }
+
+        const impactObj = (Array.isArray(impactRowsData) ? impactRowsData : []).find(
+          r => normKey(r[UT_COL_SITE_ID]) === normKey(cleanSite)
+        );
+        const classVal = impactObj ? String(impactObj[UT_COL_CLASS] || "-") : "-";
+
+        let savedSc = null;
+        let scSaveErr = null;
+        if (scRes.rows.length > 0) {
+          const res = await sb
+            .from(SB_TABLES.SPESIAL_CASE)
+            .update({
+              "Kategori": cleanPic,
+              "CLASS": classVal,
+              "REMARK": cleanStatus
+            })
+            .eq("No.", scRes.rows[0]["No."])
+            .select('"No.","Kategori","SITE ID","REMARK"');
+          savedSc = res.data;
+          scSaveErr = res.error;
+        } else {
+          // Coba insert tanpa "No." dulu (jika identity/serial); jika NOT NULL tanpa default (23502), pakai max("No.") + 1
+          let res = await sb
+            .from(SB_TABLES.SPESIAL_CASE)
+            .insert({
+              "Kategori": cleanPic,
+              "SITE ID": cleanSite,
+              "CLASS": classVal,
+              "REMARK": cleanStatus
+            })
+            .select('"No.","Kategori","SITE ID","REMARK"');
+          if (res.error && (res.error.code === "23502" || String(res.error.message || "").includes('"No."'))) {
+            const maxNo = scRes.all.reduce((mx, r) => Math.max(mx, Number(r["No."]) || 0), 0);
+            res = await sb
+              .from(SB_TABLES.SPESIAL_CASE)
+              .insert({
+                "No.": maxNo + 1,
+                "Kategori": cleanPic,
+                "SITE ID": cleanSite,
+                "CLASS": classVal,
+                "REMARK": cleanStatus
+              })
+              .select('"No.","Kategori","SITE ID","REMARK"');
+          }
+          savedSc = res.data;
+          scSaveErr = res.error;
+        }
+
+        if (scSaveErr) {
+          await rollbackAndFail(`Gagal simpan "Spesial case": ${scSaveErr.message}`, scSaveErr);
+          return;
+        }
+        if (!savedSc || savedSc.length === 0) {
+          await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.SPESIAL_CASE, "simpan spesial case"), savedSc);
+          return;
+        }
+
+        delete savingSiteStatusMap[siteKey];
+        if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
+        setPicSyncStatusBadge("success", `Tersimpan di Spesial case (${cleanSite})`);
+        console.info("[SB_UPDATE] Saved Spesial case:", savedSc);
+        setTimeout(() => window.refreshLiveSheetsOnly(false), 800);
+        return;
+      }
+
+      // --- KASUS C: TIM REGULER (simpan ke tabel "Update Team" tanpa merusak kolom "TEAM") ---
+      if (!matchedTeamRow) {
+        await rollbackAndFail(`PIC "${cleanPic}" tidak ditemukan di tabel "Update Team"`, {
+          dicari: cleanPic,
+          daftarTeam: teamRows.map(r => r["TEAM"])
+        });
+        return;
+      }
+
+      // 1) Lepaskan tim LAIN yang sebelumnya memegang cleanSite (jangan menimpa kolom "TEAM" mereka!)
+      const otherHolders = holders.filter(r => r["No."] !== matchedTeamRow["No."]);
+      if (otherHolders.length > 0) {
+        const otherNos = otherHolders.map(r => r["No."]);
+        const { data: relData, error: relErr } = await sb
+          .from(SB_TABLES.UPDATE_TEAM)
+          .update({ "Site ID": idleSiteVal, "Status": "" })
+          .in("No.", otherNos)
+          .select('"No.","TEAM","Site ID"');
+        if (relErr) {
+          await rollbackAndFail(`Gagal lepas tim lama: ${relErr.message}`, relErr);
+          return;
+        }
+        if (!relData || relData.length === 0) {
+          await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "lepas tim lama"), { otherNos });
+          return;
+        }
+      }
+
+      // 2) Update baris milik tim yang dipilih berdasarkan primary key "No."
+      const { data: savedRows, error: saveErr } = await sb
         .from(SB_TABLES.UPDATE_TEAM)
         .update({
-          "TEAM": payload["TEAM"],
-          "Status": payload["Status"]
+          "Site ID": cleanSite,
+          "Status": cleanStatus
         })
-        .eq("Site ID", cleanSite)
-        .select();
+        .eq("No.", matchedTeamRow["No."])
+        .select('"No.","TEAM","Site ID","Status"');
 
-      let finalErr = updErr;
-      if (!updErr && (!updatedRows || updatedRows.length === 0) && !clear && pic) {
-        // Assign the selected team's row to this Site ID
-        const { error: teamUpdErr } = await sb
-          .from(SB_TABLES.UPDATE_TEAM)
-          .update({
-            "Site ID": cleanSite,
-            "Status": payload["Status"]
-          })
-          .eq("TEAM", payload["TEAM"]);
-        finalErr = teamUpdErr;
+      if (saveErr) {
+        await rollbackAndFail(`Gagal update "Update Team": ${saveErr.message}`, saveErr);
+        return;
+      }
+      if (!savedRows || savedRows.length === 0) {
+        await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "update"), {
+          no: matchedTeamRow["No."],
+          team: matchedTeamRow["TEAM"],
+          siteId: cleanSite
+        });
+        return;
+      }
+
+      // 3) Verifikasi nilai benar-benar masuk sesuai input
+      const saved = savedRows[0];
+      if (normKey(saved["Site ID"]) !== normKey(cleanSite)) {
+        await rollbackAndFail(`Verifikasi gagal: Site ID di DB masih "${saved["Site ID"]}"`, saved);
+        return;
+      }
+
+      // Bersihkan jika site tersebut sebelumnya tercatat di "Spesial case"
+      const scResCleanup = await fetchSpecialRowsForSite();
+      if (!scResCleanup.err && scResCleanup.rows.length > 0) {
+        const scNos = scResCleanup.rows.map(r => r["No."]);
+        await sb.from(SB_TABLES.SPESIAL_CASE).delete().in("No.", scNos);
       }
 
       delete savingSiteStatusMap[siteKey];
       if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
-
-      if (finalErr) {
-        setPicSyncStatusBadge("error", `Gagal simpan: ${finalErr.message}`);
-      } else {
-        setPicSyncStatusBadge("success", `Tersimpan di Supabase (${cleanSite})`);
-        setTimeout(() => window.refreshLiveSheetsOnly(false), 1200);
-      }
+      console.info("[SB_UPDATE] Verified saved to Update Team:", saved);
+      setPicSyncStatusBadge("success", `Tersimpan: ${saved["TEAM"]} -> ${saved["Site ID"]}`);
+      setTimeout(() => window.refreshLiveSheetsOnly(false), 800);
     } catch (err) {
-      delete savingSiteStatusMap[siteKey];
-      if (typeof patchSingleImpactRowDOM === "function") patchSingleImpactRowDOM(cleanSite);
-      setPicSyncStatusBadge("error", `Error: ${err.message}`);
+      await rollbackAndFail(`Error simpan Supabase: ${err.message}`, err);
     }
   };
 
@@ -5526,11 +5763,15 @@
     try {
       const [vUtRes, tmRes, valRes, gpsRes] = await Promise.all([
         sb.from(SB_TABLES.V_UPDATE_TEAM).select("*"),
-        sb.from(SB_TABLES.UPDATE_TEAM).select('"TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
+        sb.from(SB_TABLES.UPDATE_TEAM).select('"No.","TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
         sb.from(SB_TABLES.V_ALARM_VALIDATION).select("*"),
         sb.from(SB_TABLES.GPS_TEAM).select("*")
       ]);
 
+      if (vUtRes.error) console.warn("[SB] v_update_team error:", vUtRes.error.message);
+      if (tmRes.error) console.warn("[SB] Update Team error:", tmRes.error.message);
+      if (valRes.error) console.warn("[SB] v_alarm_validation error:", valRes.error.message);
+      if (gpsRes.error) console.warn("[SB] gps_team error:", gpsRes.error.message);
       const utMatrix = mapUpdateTeamToLegacyMatrix(vUtRes.data || [], tmRes.data || [], valRes.data || []);
       const gpsMatrix = mapGpsToLegacyMatrix(gpsRes.data || []);
 
@@ -5622,5 +5863,3 @@
 <!-- ============================================================ -->
 <!-- >>>>>>>>>> AKHIR TAHAP 3 DARI 3 (SELESAI) <<<<<<<<<<<<<<<<<<< -->
 <!-- ============================================================ -->
-MONITORING_SUPABASE_READY.html
-Menampilkan MONITORING_SUPABASE_READY.html.
