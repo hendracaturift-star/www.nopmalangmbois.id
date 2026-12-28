@@ -5540,10 +5540,10 @@
     };
 
     try {
-      // 1. Ambil seluruh master baris "Update Team" (kecil, ~35-50 baris) agar update tepat sasaran via "No."
+      // 1. Ambil seluruh master baris "Update Team" (kecil, ~35-50 baris) agar update tepat sasaran via "no_urut"
       const { data: teamRows, error: fetchErr } = await sb
         .from(SB_TABLES.UPDATE_TEAM)
-        .select('"No.","TEAM","Site ID","Status","CLUSTER","NO TLP"');
+        .select('"no_urut","TEAM","Site ID","Status","CLUSTER","NO TLP"');
 
       if (fetchErr) {
         await rollbackAndFail(`Gagal baca "Update Team": ${fetchErr.message}`, fetchErr);
@@ -5578,12 +5578,12 @@
       if (clear) {
         let clearedAny = false;
         if (holders.length > 0) {
-          const holderNos = holders.map(r => r["No."]);
+          const holderNos = holders.map(r => r["no_urut"]);
           const { data: clearedRows, error: clrErr } = await sb
             .from(SB_TABLES.UPDATE_TEAM)
             .update({ "Site ID": idleSiteVal, "Status": "" })
-            .in('"No."', holderNos)
-            .select('"No.","TEAM","Site ID","Status"');
+            .in('"no_urut"', holderNos)
+            .select('"no_urut","TEAM","Site ID","Status"');
 
           if (clrErr) {
             await rollbackAndFail(`Gagal kosongkan "Update Team": ${clrErr.message}`, clrErr);
@@ -5599,12 +5599,12 @@
 
         const scRes = await fetchSpecialRowsForSite();
         if (!scRes.err && scRes.rows.length > 0) {
-          const scNos = scRes.rows.map(r => r["No."]);
+          const scNos = scRes.rows.map(r => r["no_urut"]);
           const { data: delSc, error: delScErr } = await sb
             .from(SB_TABLES.SPESIAL_CASE)
             .delete()
-            .in('"No."', scNos)
-            .select('"No."');
+            .in('"no_urut"', scNos)
+            .select('"no_urut"');
           if (delScErr) {
             await rollbackAndFail(`Gagal hapus "Spesial case": ${delScErr.message}`, delScErr);
             return;
@@ -5627,12 +5627,12 @@
       if (isSpecialCase) {
         // Lepaskan dulu jika site sebelumnya dipegang tim reguler di "Update Team"
         if (holders.length > 0) {
-          const holderNos = holders.map(r => r["No."]);
+          const holderNos = holders.map(r => r["no_urut"]);
           const { data: relRows, error: relErr } = await sb
             .from(SB_TABLES.UPDATE_TEAM)
             .update({ "Site ID": idleSiteVal, "Status": "" })
-            .in('"No."', holderNos)
-            .select('"No.","TEAM"');
+            .in('"no_urut"', holderNos)
+            .select('"no_urut","TEAM"');
           if (relErr || !relRows || relRows.length === 0) {
             await rollbackAndFail(
               relErr ? `Gagal lepas tim lama: ${relErr.message}` : buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "lepas tim lama"),
@@ -5663,12 +5663,12 @@
               "CLASS": classVal,
               "REMARK": cleanStatus
             })
-            .eq('"No."', scRes.rows[0]["No."])
-            .select('"No.","Kategori","SITE ID","REMARK"');
+            .eq('"no_urut"', scRes.rows[0]["no_urut"])
+            .select('"no_urut","Kategori","SITE ID","REMARK"');
           savedSc = res.data;
           scSaveErr = res.error;
         } else {
-          // Coba insert tanpa "No." dulu (jika identity/serial); jika NOT NULL tanpa default (23502), pakai max("No.") + 1
+          // Coba insert tanpa "no_urut" dulu (jika identity/serial); jika NOT NULL tanpa default (23502), pakai max("no_urut") + 1
           let res = await sb
             .from(SB_TABLES.SPESIAL_CASE)
             .insert({
@@ -5677,19 +5677,19 @@
               "CLASS": classVal,
               "REMARK": cleanStatus
             })
-            .select('"No.","Kategori","SITE ID","REMARK"');
-          if (res.error && (res.error.code === "23502" || String(res.error.message || "").includes('"No."'))) {
-            const maxNo = scRes.all.reduce((mx, r) => Math.max(mx, Number(r["No."]) || 0), 0);
+            .select('"no_urut","Kategori","SITE ID","REMARK"');
+          if (res.error && (res.error.code === "23502" || String(res.error.message || "").includes('"no_urut"'))) {
+            const maxNo = scRes.all.reduce((mx, r) => Math.max(mx, Number(r["no_urut"]) || 0), 0);
             res = await sb
               .from(SB_TABLES.SPESIAL_CASE)
               .insert({
-                "No.": maxNo + 1,
+                "no_urut": maxNo + 1,
                 "Kategori": cleanPic,
                 "SITE ID": cleanSite,
                 "CLASS": classVal,
                 "REMARK": cleanStatus
               })
-              .select('"No.","Kategori","SITE ID","REMARK"');
+              .select('"no_urut","Kategori","SITE ID","REMARK"');
           }
           savedSc = res.data;
           scSaveErr = res.error;
@@ -5722,14 +5722,14 @@
       }
 
       // 1) Lepaskan tim LAIN yang sebelumnya memegang cleanSite (jangan menimpa kolom "TEAM" mereka!)
-      const otherHolders = holders.filter(r => r["No."] !== matchedTeamRow["No."]);
+      const otherHolders = holders.filter(r => r["no_urut"] !== matchedTeamRow["no_urut"]);
       if (otherHolders.length > 0) {
-        const otherNos = otherHolders.map(r => r["No."]);
+        const otherNos = otherHolders.map(r => r["no_urut"]);
         const { data: relData, error: relErr } = await sb
           .from(SB_TABLES.UPDATE_TEAM)
           .update({ "Site ID": idleSiteVal, "Status": "" })
-          .in('"No."', otherNos)
-          .select('"No.","TEAM","Site ID"');
+          .in('"no_urut"', otherNos)
+          .select('"no_urut","TEAM","Site ID"');
         if (relErr) {
           await rollbackAndFail(`Gagal lepas tim lama: ${relErr.message}`, relErr);
           return;
@@ -5740,14 +5740,14 @@
         }
       }
 
-      // 2) Update baris milik tim yang dipilih berdasarkan primary key "No."
+      // 2) Update baris milik tim yang dipilih berdasarkan primary key "no_urut"
       const { data: savedRows, error: saveErr } = await sb
         .from(SB_TABLES.UPDATE_TEAM)
         .update({
           "Site ID": cleanSite,
           "Status": cleanStatus
         })
-        .eq("No.", matchedTeamRow["No."])
+        .eq("no_urut", matchedTeamRow["no_urut"])
         .select('*');
 
       if (saveErr) {
@@ -5756,7 +5756,7 @@
       }
       if (!savedRows || savedRows.length === 0) {
         await rollbackAndFail(buildRlsOrZeroRowMsg(SB_TABLES.UPDATE_TEAM, "update"), {
-          no: matchedTeamRow["No."],
+          no: matchedTeamRow["no_urut"],
           team: matchedTeamRow["TEAM"],
           siteId: cleanSite
         });
@@ -5780,8 +5780,8 @@
             try {
                 const scResCleanup = await fetchSpecialRowsForSite();
                 if (!scResCleanup.err && scResCleanup.rows.length > 0) {
-                    const scNos = scResCleanup.rows.map(r => r["No."]);
-                    await sb.from(SB_TABLES.SPESIAL_CASE).delete().in('"No."', scNos);
+                    const scNos = scResCleanup.rows.map(r => r["no_urut"]);
+                    await sb.from(SB_TABLES.SPESIAL_CASE).delete().in('"no_urut"', scNos);
                 }
             } catch (e) {
                 console.warn("[SB_CLEANUP] Gagal membersihkan Spesial case:", e);
@@ -5832,7 +5832,7 @@
     try {
       const [vUtRes, tmRes, valRes, gpsRes] = await Promise.all([
         sb.from(SB_TABLES.V_UPDATE_TEAM).select("*"),
-        sb.from(SB_TABLES.UPDATE_TEAM).select('"No.","TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
+        sb.from(SB_TABLES.UPDATE_TEAM).select('"no_urut","TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
         sb.from(SB_TABLES.V_ALARM_VALIDATION).select("*"),
         sb.from(SB_TABLES.GPS_TEAM).select("*")
       ]);
