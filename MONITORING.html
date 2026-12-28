@@ -2729,7 +2729,7 @@
             loaded: false,
             teamDropdownList: [],
             otherTextList: [],
-            statusOptions: ["PERJALANAN", "ONSITE", "BACKUP", "DONE", "PENDING"]
+            statusOptions: ["PERJALANAN", "TS-ONSITE", "BACKUP GENSET"]
         };
 
         let localPicOverrides = {};
@@ -4456,7 +4456,7 @@
 
             const meta = getPicEntryMeta(effPic);
             if (meta.type === "dropdown") {
-                const opts = picDropdownConfig.statusOptions || ["PERJALANAN", "ONSITE", "BACKUP", "DONE", "PENDING"];
+                const opts = picDropdownConfig.statusOptions || ["PERJALANAN", "TS-ONSITE", "BACKUP GENSET"];
                 const statusUp = (effStatus || "").toUpperCase();
                 let matched = false;
                 let optsHtml = opts.map(opt => {
