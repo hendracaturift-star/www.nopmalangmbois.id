@@ -2779,9 +2779,6 @@
                 if (parsed && (Array.isArray(parsed.teamDropdownList) || Array.isArray(parsed.otherTextList))) {
                     if (parsed.teamDropdownList.length > 0) picDropdownConfig.teamDropdownList = parsed.teamDropdownList;
                     if (parsed.otherTextList.length > 0) picDropdownConfig.otherTextList = parsed.otherTextList;
-                    if (Array.isArray(parsed.statusOptions) && parsed.statusOptions.length > 0) {
-                        picDropdownConfig.statusOptions = parsed.statusOptions;
-                    }
                     picDropdownConfig.loaded = true;
                 }
             } catch (_) {}
