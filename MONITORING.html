@@ -1363,11 +1363,11 @@
                 </div>
             </div>
 
-            <!-- 6. TS-ONSITE -->
+            <!-- 6. ONSITE -->
             <div class="dashboard-card-glass border border-emerald-500/30 rounded-xl px-4 py-3 flex items-center justify-between shadow-lg">
                 <div>
-                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">TS-ONSITE</div>
-                    <div id="miniTeamTS-ONSITE" class="text-2xl font-extrabold text-emerald-400 mt-0.5 leading-tight">0</div>
+                    <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">ONSITE</div>
+                    <div id="miniTeamONSITE" class="text-2xl font-extrabold text-emerald-400 mt-0.5 leading-tight">0</div>
                 </div>
                 <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
                     <i class="fa-solid fa-location-crosshairs text-sm"></i>
@@ -1922,7 +1922,7 @@
 
             let resTotalTeam = parseWaIntCell(allRows?.[1]?.[15]);
             let resOtw       = parseWaIntCell(allRows?.[3]?.[15]);
-            let resTS-ONSITE    = parseWaIntCell(allRows?.[5]?.[15]);
+            let resONSITE    = parseWaIntCell(allRows?.[5]?.[15]);
             let resTelkom    = parseWaIntCell(allRows?.[7]?.[15]);
 
             const scanRows = Math.min(allRows.length, 25);
@@ -1952,9 +1952,9 @@
                 } else if (labelP === "OTW" || labelP === "PERJALANAN") {
                     const parsed = parseWaIntCell(nextRow[15]);
                     if (parsed.valid) resOtw = parsed;
-                } else if (labelP === "TS-ONSITE") {
+                } else if (labelP === "ONSITE") {
                     const parsed = parseWaIntCell(nextRow[15]);
-                    if (parsed.valid) resTS-ONSITE = parsed;
+                    if (parsed.valid) resONSITE = parsed;
                 } else if (labelP === "TELKOM") {
                     const parsed = parseWaIntCell(nextRow[15]);
                     if (parsed.valid) resTelkom = parsed;
@@ -1977,7 +1977,7 @@
             let fallbackMainsCount = 0;
             let fallbackTotalTeam = 0;
             let fallbackOtw = 0;
-            let fallbackTS-ONSITE = 0;
+            let fallbackONSITE = 0;
             let fallbackTelkom = 0;
 
             const utHeaderIdx = findUpdateTeamHeaderRowIndex(allRows);
@@ -1992,7 +1992,7 @@
                 if (hasValidValue(colTeam) && colTeam.toUpperCase() !== "TEAM") {
                     fallbackTotalTeam++;
                     const stUp = colTeamStatus.toUpperCase();
-                    if (stUp.includes("TS-ONSITE")) fallbackTS-ONSITE++;
+                    if (stUp.includes("ONSITE")) fallbackONSITE++;
                     else if (stUp.includes("PERJALANAN") || stUp.includes("OTW")) fallbackOtw++;
                     else if (stUp.includes("TELKOM")) fallbackTelkom++;
                 }
@@ -2051,13 +2051,13 @@
 
             const totalTeam = resTotalTeam.valid ? resTotalTeam.value : fallbackTotalTeam;
             const otw = resOtw.valid ? resOtw.value : fallbackOtw;
-            const TS-ONSITE = resTS-ONSITE.valid ? resTS-ONSITE.value : fallbackTS-ONSITE;
+            const ONSITE = resONSITE.valid ? resONSITE.value : fallbackONSITE;
             const telkomTeam = resTelkom.valid ? resTelkom.value : fallbackTelkom;
-            const idle = Math.max(0, totalTeam - (otw + TS-ONSITE));
+            const idle = Math.max(0, totalTeam - (otw + ONSITE));
 
             return {
                 totalDown, totalMains, totalCell, totalGenset,
-                totalTeam, TS-ONSITE, otw, telkomTeam, idle,
+                totalTeam, ONSITE, otw, telkomTeam, idle,
                 dCount, pCount, gCount, sCount, bCount
             };
         }
@@ -2069,7 +2069,7 @@
 
             const {
                 totalDown, totalMains, totalCell, totalGenset,
-                totalTeam, TS-ONSITE, otw, telkomTeam, idle,
+                totalTeam, ONSITE, otw, telkomTeam, idle,
                 dCount, pCount, gCount, sCount, bCount
             } = computeBcSummaryFromSheets();
 
@@ -2089,7 +2089,7 @@
                 `*SUMMARY:*`,
                 `• Site Down : *${totalDown}* (D:${dCount} | P:${pCount} | G:${gCount} | S:${sCount} | B:${bCount})`,
                 `• Mains Fail : *${totalMains}* | Cell Down : *${totalCell}* | Genset : *${totalGenset}*`,
-                `• Team : *${totalTeam}* (TS-ONSITE: *${TS-ONSITE}* | OTW: *${otw}* | Telkom: *${telkomTeam}* | Idle: *${idle}*)`
+                `• Team : *${totalTeam}* (ONSITE: *${ONSITE}* | OTW: *${otw}* | Telkom: *${telkomTeam}* | Idle: *${idle}*)`
             ].join("\n");
 
             const [bcRows, tgRows] = await Promise.all([
@@ -2729,7 +2729,7 @@
             loaded: false,
             teamDropdownList: [],
             otherTextList: [],
-            statusOptions: ["PERJALANAN", "TS-ONSITE", "BACKUP", "DONE", "PENDING"]
+            statusOptions: ["PERJALANAN", "ONSITE", "BACKUP", "DONE", "PENDING"]
         };
 
         let localPicOverrides = {};
@@ -3034,16 +3034,16 @@
 
             if (Array.isArray(rightSideRowsData) && rightSideRowsData.length > 0) {
                 let otwCount = 0;
-                let TS-ONSITECount = 0;
+                let ONSITECount = 0;
                 rightSideRowsData.forEach(tr => {
                     const st = (tr[22] || '').toUpperCase();
-                    if (st.includes('TS-ONSITE')) TS-ONSITECount++;
+                    if (st.includes('ONSITE')) ONSITECount++;
                     else if (st.includes('PERJALANAN') || st.includes('OTW')) otwCount++;
                 });
                 const otwEl = document.getElementById('miniTeamPerjalanan');
-                const TS-ONSITEEl = document.getElementById('miniTeamTS-ONSITE');
+                const ONSITEEl = document.getElementById('miniTeamONSITE');
                 if (otwEl) otwEl.innerText = otwCount.toLocaleString('id-ID');
-                if (TS-ONSITEEl) TS-ONSITEEl.innerText = TS-ONSITECount.toLocaleString('id-ID');
+                if (ONSITEEl) ONSITEEl.innerText = ONSITECount.toLocaleString('id-ID');
             }
 
             filterAndRenderMarkers(true);
@@ -4380,7 +4380,7 @@
                 const stUp = status.toUpperCase();
 
                 let stBadge = `<span class="text-[10.5px] text-slate-400">${escapeHtml(status)}</span>`;
-                if (stUp.includes("TS-ONSITE")) {
+                if (stUp.includes("ONSITE")) {
                     stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(status)}</span>`;
                 } else if (stUp.includes("PERJALANAN") || stUp.includes("OTW")) {
                     stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${escapeHtml(status)}</span>`;
@@ -4456,7 +4456,7 @@
 
             const meta = getPicEntryMeta(effPic);
             if (meta.type === "dropdown") {
-                const opts = picDropdownConfig.statusOptions || ["PERJALANAN", "TS-ONSITE", "BACKUP", "DONE", "PENDING"];
+                const opts = picDropdownConfig.statusOptions || ["PERJALANAN", "ONSITE", "BACKUP", "DONE", "PENDING"];
                 const statusUp = (effStatus || "").toUpperCase();
                 let matched = false;
                 let optsHtml = opts.map(opt => {
@@ -4837,14 +4837,14 @@
             const elTelkom = document.getElementById("miniTotalTelkom");
             const elTeam = document.getElementById("miniTotalTeam");
             const elOtw = document.getElementById("miniTeamPerjalanan");
-            const elTS-ONSITE = document.getElementById("miniTeamTS-ONSITE");
+            const elONSITE = document.getElementById("miniTeamONSITE");
 
             if (elDown) elDown.innerText = summary.totalDown.toLocaleString("id-ID");
             if (elMf) elMf.innerText = summary.totalMains.toLocaleString("id-ID");
             if (elTelkom) elTelkom.innerText = getTelkomImpactRows().length.toLocaleString("id-ID");
             if (elTeam) elTeam.innerText = summary.totalTeam.toLocaleString("id-ID");
             if (elOtw) elOtw.innerText = summary.otw.toLocaleString("id-ID");
-            if (elTS-ONSITE) elTS-ONSITE.innerText = summary.TS-ONSITE.toLocaleString("id-ID");
+            if (elONSITE) elONSITE.innerText = summary.ONSITE.toLocaleString("id-ID");
         }
 
         function syncMiniCardsHighlight() {
@@ -5300,10 +5300,10 @@
 
     const teams = Array.isArray(teamMasterRows) ? teamMasterRows : [];
     const totalTeam = teams.length;
-    let otw = 0, TS-ONSITE = 0, telkom = 0;
+    let otw = 0, ONSITE = 0, telkom = 0;
     teams.forEach(t => {
       const st = String(t["Status"] || "").toUpperCase();
-      if (st.includes("TS-ONSITE")) TS-ONSITE++;
+      if (st.includes("ONSITE")) ONSITE++;
       else if (st.includes("PERJALANAN") || st.includes("OTW")) otw++;
       else if (st.includes("TELKOM")) telkom++;
     });
@@ -5340,8 +5340,8 @@
       if (i === 1) { row[14] = String(cDown); row[15] = String(totalTeam); }
       if (i === 2) { row[14] = "MAINS FAIL"; row[15] = "OTW"; }
       if (i === 3) { row[14] = String(cMf);   row[15] = String(otw); }
-      if (i === 4) { row[14] = "CELL DOWN";  row[15] = "TS-ONSITE"; }
-      if (i === 5) { row[14] = String(cCell); row[15] = String(TS-ONSITE); }
+      if (i === 4) { row[14] = "CELL DOWN";  row[15] = "ONSITE"; }
+      if (i === 5) { row[14] = String(cCell); row[15] = String(ONSITE); }
       if (i === 6) { row[14] = "GENSET";     row[15] = "TELKOM"; }
       if (i === 7) { row[14] = String(cGenset); row[15] = String(telkom); }
 
