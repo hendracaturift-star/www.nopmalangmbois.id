@@ -33,9 +33,9 @@
 
     .wrap {
       width: 100%;
-      max-width: 1040px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 28px 20px 44px;
+      padding: 24px 20px 44px;
       flex: 1;
     }
 
@@ -44,8 +44,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding: 18px 22px;
+      gap: 14px;
+      padding: 14px 20px;
       border: 1px solid var(--border);
       border-radius: 16px;
       background: var(--panel);
@@ -55,47 +55,100 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
     }
 
-    .logo {
-      width: 42px;
-      height: 42px;
+    .logo-box {
+      height: 46px;
+      min-width: 56px;
+      padding: 4px 10px;
       border-radius: 12px;
       display: grid;
       place-items: center;
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .logo-box img {
+      max-height: 38px;
+      max-width: 190px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .logo-fallback {
       font-weight: 800;
-      font-size: 18px;
-      background: linear-gradient(135deg, var(--danger), #ef4444);
+      font-size: 17px;
       color: #fff;
-      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.28);
     }
 
     .brand-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: 0.02em;
     }
 
     .brand-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--muted);
       margin-top: 2px;
     }
 
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    nav.quick-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    nav.quick-nav a {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: rgba(2, 6, 23, 0.45);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    nav.quick-nav a:hover {
+      color: #fff;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    nav.quick-nav a.active {
+      color: var(--text);
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
     .clock {
-      font-size: 13px;
+      font-size: 12.5px;
       color: #e2e8f0;
       padding: 8px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: rgba(2, 6, 23, 0.55);
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .hero {
-      margin-top: 26px;
-      padding: 28px 24px;
+      margin-top: 22px;
+      padding: 24px;
       border: 1px solid var(--border);
       border-radius: 18px;
       background: var(--panel);
@@ -121,23 +174,23 @@
     }
 
     h1 {
-      margin: 14px 0 8px;
-      font-size: clamp(24px, 4vw, 34px);
+      margin: 12px 0 6px;
+      font-size: clamp(22px, 3.6vw, 32px);
       line-height: 1.15;
     }
 
     .hero p {
       margin: 0;
-      max-width: 68ch;
+      max-width: 72ch;
       color: var(--muted);
-      font-size: 14.5px;
+      font-size: 14px;
       line-height: 1.6;
     }
 
     .grid {
-      margin-top: 22px;
+      margin-top: 20px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
       gap: 16px;
     }
 
@@ -146,11 +199,10 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 16px;
-      padding: 22px;
+      padding: 20px;
       border-radius: 16px;
       border: 1px solid var(--border);
       background: var(--panel);
-      text-decoration: none;
       color: inherit;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
@@ -161,8 +213,16 @@
     }
 
     .card.disabled {
-      opacity: 0.6;
+      opacity: 0.65;
       cursor: not-allowed;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .card h2 {
@@ -177,22 +237,58 @@
       line-height: 1.5;
     }
 
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
     .cta {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      text-decoration: none;
       font-size: 13px;
       font-weight: 600;
       color: var(--accent);
     }
 
-    .badge-soon {
-      align-self: flex-start;
-      font-size: 11px;
+    .cta:hover { text-decoration: underline; }
+
+    .ext-link {
+      font-size: 11.5px;
       color: var(--muted);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 7px;
       border: 1px solid var(--border);
+    }
+
+    .ext-link:hover {
+      color: var(--text);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .badge {
+      font-size: 11px;
       padding: 3px 8px;
       border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.live {
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .badge.soon {
+      color: #fdba74;
+      border-color: rgba(251, 146, 60, 0.35);
+      background: rgba(251, 146, 60, 0.12);
     }
 
     footer {
@@ -206,51 +302,110 @@
 <body>
   <div class="wrap">
     <header>
-      <div class="brand">
-        <div class="logo">N</div>
+      <a class="brand" href="/">
+        <div class="logo-box">
+          <img
+            src="https://hendracaturift-star.github.io/www.nopmalangmbois.id/Logo%20mbois%20sama%20nama.png"
+            alt="Logo NOP Malang Mbois"
+            onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='grid';"
+          />
+          <span class="logo-fallback" id="logoFallback" style="display:none;">N</span>
+        </div>
         <div>
           <div class="brand-title">NOP MALANG MBOIS</div>
           <div class="brand-sub">Portal Operasional &amp; Monitoring</div>
         </div>
+      </a>
+
+      <div class="header-right">
+        <nav class="quick-nav" aria-label="Navigasi Halaman">
+          <a class="active" href="/">Home</a>
+          <a href="/MONITORING">Monitoring</a>
+          <a href="https://hendracaturift-star.github.io/AI-BAGONG/ACHIEVEMENT.html">Achievement</a>
+          <a href="https://hendracaturift-star.github.io/AI-BAGONG/DAPOT.html">Dapot</a>
+          <a href="https://hendracaturift-star.github.io/www.nopmalangmbois.id/BAGONG_v2.html">AI Bagong</a>
+        </nav>
+        <div class="clock" id="clockWIB">Memuat waktu WIB...</div>
       </div>
-      <div class="clock" id="clockWIB">Memuat waktu WIB...</div>
     </header>
 
     <section class="hero">
       <span class="pill"><span class="dot"></span> Cloudflare Workers Active</span>
       <h1>Command Center &amp; Layanan Lapangan</h1>
       <p>
-        Halaman pembuka resmi untuk akses cepat ke dashboard monitoring site, alarm,
-        status tim lapangan, serta modul operasional NOP Malang Mbois.
+        Pilih modul di bawah atau gunakan menu navigasi di atas untuk berpindah halaman langsung di tab yang sama.
       </p>
     </section>
 
-    <section class="grid" aria-label="Menu Utama">
-      <a class="card" href="/MONITORING">
+    <section class="grid" aria-label="Daftar Modul">
+      <article class="card">
         <div>
+          <div class="card-top">
+            <span class="badge live">Aktif</span>
+          </div>
           <h2>Command Center Monitoring</h2>
           <p>Pantau total site, site down, mains fail, peta alarm, dan status tim lapangan secara real-time.</p>
         </div>
-        <span class="cta">Buka Monitoring →</span>
-      </a>
-
-      <div class="card disabled" aria-disabled="true">
-        <div>
-          <span class="badge-soon">Segera Hadir</span>
-          <h2 style="margin-top: 10px;">Tracker &amp; Update PIC</h2>
-          <p>Formulir cepat pembaruan progres kunjungan site dan koordinasi tim lapangan.</p>
+        <div class="card-actions">
+          <a class="cta" href="/MONITORING">Buka Monitoring →</a>
+          <a class="ext-link" href="/MONITORING" target="_blank" rel="noopener">Tab baru</a>
         </div>
-        <span class="cta" style="color: var(--muted);">Belum diaktifkan</span>
-      </div>
+      </article>
 
-      <div class="card disabled" aria-disabled="true">
+      <article class="card">
         <div>
-          <span class="badge-soon">Segera Hadir</span>
-          <h2 style="margin-top: 10px;">Rekap &amp; Broadcast</h2>
-          <p>Ringkasan laporan harian, area impact, dan template komunikasi tim.</p>
+          <div class="card-top">
+            <span class="badge live">Modul</span>
+          </div>
+          <h2>ACHIEVEMENT</h2>
+          <p>Rekap capaian, performa, dan indikator target operasional NOP Malang Mbois.</p>
         </div>
-        <span class="cta" style="color: var(--muted);">Belum diaktifkan</span>
-      </div>
+        <div class="card-actions">
+          <a class="cta" href="https://hendracaturift-star.github.io/AI-BAGONG/ACHIEVEMENT.html">Buka Achievement →</a>
+          <a class="ext-link" href="https://hendracaturift-star.github.io/AI-BAGONG/ACHIEVEMENT.html" target="_blank" rel="noopener">Tab baru</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="badge live">Modul</span>
+          </div>
+          <h2>DAPOT</h2>
+          <p>Data pokok dan referensi site untuk kebutuhan pengecekan serta sinkronisasi dashboard.</p>
+        </div>
+        <div class="card-actions">
+          <a class="cta" href="https://hendracaturift-star.github.io/AI-BAGONG/DAPOT.html">Buka Dapot →</a>
+          <a class="ext-link" href="https://hendracaturift-star.github.io/AI-BAGONG/DAPOT.html" target="_blank" rel="noopener">Tab baru</a>
+        </div>
+      </article>
+
+      <article class="card disabled" aria-disabled="true">
+        <div>
+          <div class="card-top">
+            <span class="badge soon">COMING SOON</span>
+          </div>
+          <h2>TREN INCIDENT</h2>
+          <p>Analisis pola gangguan berulang, riwayat alarm, dan evaluasi titik rawan.</p>
+        </div>
+        <div class="card-actions">
+          <span class="cta" style="color: var(--muted);">Segera hadir</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <div>
+          <div class="card-top">
+            <span class="badge live">Modul</span>
+          </div>
+          <h2>AI BAGONG</h2>
+          <p>Asisten operasional untuk analisis cepat, ringkasan kendala, dan dukungan lapangan.</p>
+        </div>
+        <div class="card-actions">
+          <a class="cta" href="https://hendracaturift-star.github.io/www.nopmalangmbois.id/BAGONG_v2.html">Buka AI Bagong →</a>
+          <a class="ext-link" href="https://hendracaturift-star.github.io/www.nopmalangmbois.id/BAGONG_v2.html" target="_blank" rel="noopener">Tab baru</a>
+        </div>
+      </article>
     </section>
   </div>
 
