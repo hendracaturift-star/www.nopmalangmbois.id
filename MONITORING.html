@@ -1108,43 +1108,47 @@
                 </div>
             </div>
 
-            <!-- Card 1: Tren Site Down (dari v_alarm_log_chart) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-lg">
+           <!-- Card 1: Tren Site Down (sparkline + live dari v_alarm_validation) -->
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
     <span id="kpiTotalAlarm" class="hidden"></span>
     <span id="kpiAlarmPct" class="hidden"></span>
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center shadow-[0_0_16px_rgba(244,63,94,0.22)]">
+            <i class="fa-solid fa-bolt text-base"></i>
+        </div>
         <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tren Site Down</div>
-            <div class="flex items-baseline gap-2 mt-0.5">
-                <span id="trendSiteDownVal" class="text-2xl font-extrabold text-rose-500 tabular-nums leading-none">-</span>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Site Down</div>
+            <div class="flex items-baseline gap-1.5">
+                <span id="trendSiteDownVal" class="text-2xl font-extrabold text-white tabular-nums leading-tight">-</span>
                 <span id="trendSiteDownDelta" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">-</span>
             </div>
         </div>
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center">
-            <i class="fa-solid fa-bolt text-sm"></i>
-        </div>
     </div>
-    <div id="trendSiteDownChart" class="w-full mt-2 cursor-crosshair" style="height:52px"></div>
-    <div id="trendSiteDownMeta" class="text-[10px] text-slate-400 mt-1 truncate">Memuat log alarm...</div>
+    <div class="flex flex-col items-end shrink-0">
+        <div id="trendSiteDownChart" class="w-28 cursor-crosshair" style="height:36px"></div>
+        <div id="trendSiteDownMeta" class="text-[9.5px] text-slate-500 mt-0.5 text-right truncate max-w-[120px]">Live</div>
+    </div>
 </div>
 
-<!-- Card 2: Tren Mains Fail (dari v_alarm_log_chart) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-lg">
+<!-- Card 2: Tren Mains Fail (sparkline + live dari v_alarm_validation) -->
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
     <span id="kpiGensetRun" class="hidden"></span>
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center shadow-[0_0_16px_rgba(245,158,11,0.22)]">
+            <i class="fa-solid fa-plug text-base"></i>
+        </div>
         <div class="min-w-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tren Mains Fail</div>
-            <div class="flex items-baseline gap-2 mt-0.5">
-                <span id="trendMainsFailVal" class="text-2xl font-extrabold text-yellow-400 tabular-nums leading-none">-</span>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mains Fail</div>
+            <div class="flex items-baseline gap-1.5">
+                <span id="trendMainsFailVal" class="text-2xl font-extrabold text-white tabular-nums leading-tight">-</span>
                 <span id="trendMainsFailDelta" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">-</span>
             </div>
         </div>
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-yellow-500/15 text-yellow-400 flex items-center justify-center">
-            <i class="fa-solid fa-plug text-sm"></i>
-        </div>
     </div>
-    <div id="trendMainsFailChart" class="w-full mt-2 cursor-crosshair" style="height:52px"></div>
-    <div id="trendMainsFailMeta" class="text-[10px] text-slate-400 mt-1 truncate">Memuat log alarm...</div>
+    <div class="flex flex-col items-end shrink-0">
+        <div id="trendMainsFailChart" class="w-28 cursor-crosshair" style="height:36px"></div>
+        <div id="trendMainsFailMeta" class="text-[9.5px] text-slate-500 mt-0.5 text-right truncate max-w-[120px]">Live</div>
+    </div>
 </div>
         </div>
 
@@ -3461,7 +3465,7 @@
                 const isBaseMainsFail = hasValidValue(mf) && !isBaseDown;
                 const isBaseCellDown = hasValidValue(cd) && !isBaseDown && !isBaseMainsFail;
 
-                let baseStatusType = "down";
+                let baseStatusType = "up";
                 if (isBaseDown) baseStatusType = "down";
                 else if (isBaseMainsFail) baseStatusType = "mainsfail";
                 else if (isBaseCellDown) baseStatusType = "celldown";
@@ -5319,20 +5323,59 @@
     teams.forEach(t => {
       const st = String(t["Status"] || "").toUpperCase();
       if (st.includes("ONSITE") || st.includes("BACKUP")) ONSITE++;
-      else if (st.includes("PERJALANAN") || st.includes("OTW")) otw++;
-      else if (st.includes("TELKOM")) telkom++;
+      // Simpan angka aktual live dari v_alarm_validation untuk kartu tren sparkline
+    window.__liveAlarmTotals = { site_down: cDown, mains_fail: cMf, cell_down: cCell, genset: cGenset };
+    if (typeof window.__paintAlarmTrendWithLive === "function") window.__paintAlarmTrendWithLive();
+
+    // Siapkan lookup Class & Kabupaten dari DAPOT MASTER (fallback jika site sudah clear dari Copy Tamper)
+    const dapotInfoMap = {};
+    if (typeof cachedDapotParsed !== "undefined" && Array.isArray(cachedDapotParsed?.sites)) {
+      cachedDapotParsed.sites.forEach(s => {
+        const info = { cls: s.valClass || "-", kab: s.kabupaten || "-" };
+        if (s.siteId) dapotInfoMap[String(s.siteId).trim().toUpperCase()] = info;
+        if (Array.isArray(s.exactKeys)) s.exactKeys.forEach(k => { if (!dapotInfoMap[k]) dapotInfoMap[k] = info; });
+      });
+    }
+
+    // Gabungkan v_update_team + site dari "Update Team" yang alarmnya sudah clear (CLEAR NO ALARM)
+    const activeImpactRows = Array.isArray(vRows) ? vRows.slice() : [];
+    const activeSiteSet = new Set(
+      activeImpactRows.map(vr => String(vr.site_id || "").trim().toUpperCase()).filter(Boolean)
+    );
+    teams.forEach(t => {
+      const sId = String(t["Site ID"] || "").trim();
+      const sUp = sId.toUpperCase();
+      if (!sId || sId === "-" || activeSiteSet.has(sUp)) return;
+      activeSiteSet.add(sUp);
+      const dp = dapotInfoMap[sUp] || { cls: "-", kab: "-" };
+      activeImpactRows.push({
+        kabupaten: dp.kab,
+        site_id: sId,
+        class: dp.cls,
+        cluster: t["CLUSTER"] || "-",
+        time_mains_fail_wib: null,
+        time_down_wib: null,
+        time_cell_down_wib: null,
+        time_genset_wib: null,
+        bbt_estimasi: "-",
+        bbt_real: "-",
+        durasi: "-",
+        pic: t["TEAM"] || "",
+        status: t["Status"] || "",
+        remark: "CLEAR NO ALARM"
+      });
     });
 
-    // Map site_id -> class lookup from v_update_team
+    // Map site_id -> class lookup (termasuk fallback DAPOT)
     const siteClassMap = {};
-    (vRows || []).forEach(vr => {
+    activeImpactRows.forEach(vr => {
       if (vr.site_id) siteClassMap[String(vr.site_id).trim().toUpperCase()] = vr.class || "-";
     });
 
-    const maxLen = Math.max((vRows || []).length, teams.length, 8);
+    const maxLen = Math.max(activeImpactRows.length, teams.length, 8);
     for (let i = 0; i < maxLen; i++) {
       const row = new Array(23).fill("");
-      const vr = (vRows || [])[i];
+      const vr = activeImpactRows[i];
       if (vr) {
         row[0]  = vr.kabupaten || "-";
         row[1]  = vr.site_id || "";
@@ -5390,7 +5433,7 @@
   }
 
   // Load dropdown options (Team from "Update Team" + Special Case from "spesial_case_kategori")
-  // === TREN LOG ALARM (SITE DOWN & MAINS FAIL dari v_alarm_log_chart) ===
+  // === TREN LOG ALARM SPARKLINE (SITE DOWN & MAINS FAIL: riwayat v_alarm_log_chart + angka live) ===
     let lastAlarmTrendRows = [];
     let alarmTrendRetryCount = 0;
 
@@ -5400,6 +5443,18 @@
         ));
     }
 
+    function buildSmoothSparkPath(pts) {
+        if (pts.length === 0) return "";
+        if (pts.length === 1) return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+        let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+        for (let i = 1; i < pts.length; i++) {
+            const p0 = pts[i - 1], p1 = pts[i];
+            const cx = ((p0.x + p1.x) / 2).toFixed(1);
+            d += ` C${cx},${p0.y.toFixed(1)} ${cx},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+        }
+        return d;
+    }
+
     function renderMiniTrendCard(cfg, rows) {
         const valEl = document.getElementById(cfg.valId);
         const deltaEl = document.getElementById(cfg.deltaId);
@@ -5407,33 +5462,32 @@
         const wrapEl = document.getElementById(cfg.wrapId);
         if (!wrapEl) return;
 
-        if (!rows || rows.length === 0) {
-            if (valEl) valEl.textContent = "-";
-            if (deltaEl) { deltaEl.textContent = "-"; deltaEl.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400"; }
-            if (metaEl) metaEl.textContent = "Belum ada data log";
-            wrapEl.innerHTML = `<div class="h-full flex items-center justify-center text-[11px] text-slate-500">Menunggu log...</div>`;
-            return;
-        }
-
-        const points = rows.map(r => ({
+        const points = (rows || []).map(r => ({
             label: String(r.label_waktu || "-"),
             val: Number(r[cfg.field]) || 0
         }));
+
+        const liveTotals = window.__liveAlarmTotals;
+        const hasLive = liveTotals && typeof liveTotals[cfg.field] === "number";
+        if (hasLive) {
+            points.push({ label: "Live", val: liveTotals[cfg.field] });
+        }
+
+        if (points.length === 0) {
+            if (valEl) valEl.textContent = "-";
+            if (deltaEl) { deltaEl.textContent = "-"; deltaEl.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400"; }
+            if (metaEl) metaEl.textContent = "Menunggu...";
+            return;
+        }
+
         const vals = points.map(p => p.val);
         const latest = vals[vals.length - 1];
         const prev = vals.length > 1 ? vals[vals.length - 2] : latest;
         const delta = latest - prev;
-        const minV = Math.min(...vals);
         const maxV = Math.max(...vals);
+        const minV = Math.min(...vals);
 
-        const defaultValText = String(latest);
-        const firstLabel = points[0].label;
-        const lastLabel = points[points.length - 1].label;
-        const defaultMetaText = points.length > 1
-            ? `${firstLabel} – ${lastLabel} • Min ${minV} / Max ${maxV}`
-            : `${lastLabel} • 1 titik log`;
-
-        if (valEl) valEl.textContent = defaultValText;
+        if (valEl) valEl.textContent = String(latest);
         if (deltaEl) {
             if (delta > 0) {
                 deltaEl.textContent = `+${delta}`;
@@ -5446,78 +5500,41 @@
                 deltaEl.className = "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400";
             }
         }
-        if (metaEl) metaEl.textContent = defaultMetaText;
+        if (metaEl) metaEl.textContent = hasLive ? `Live • Max ${maxV}` : `${points[points.length - 1].label}`;
 
-        const W = Math.max(200, Math.round(wrapEl.clientWidth || 260));
-        const H = 52;
-        const padX = 6;
-        const padTop = 7;
-        const padBot = 6;
+        const W = 112, H = 36, padX = 4, padTop = 5, padBot = 5;
         const innerW = W - padX * 2;
         const innerH = H - padTop - padBot;
-        const range = maxV > 0 ? maxV : 1;
+        const range = maxV - minV > 0 ? (maxV - minV) : Math.max(1, maxV);
+        const baseMin = maxV - minV > 0 ? minV : 0;
 
         const coords = points.map((p, i) => ({
             x: points.length === 1 ? W / 2 : padX + (i / (points.length - 1)) * innerW,
-            y: padTop + innerH - (p.val / range) * innerH,
+            y: padTop + innerH - ((p.val - baseMin) / range) * innerH,
             label: p.label,
             val: p.val
         }));
 
-        const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-        const baseY = (H - padBot).toFixed(1);
-        const areaD = coords.length > 1
-            ? `${lineD} L${coords[coords.length - 1].x.toFixed(1)},${baseY} L${coords[0].x.toFixed(1)},${baseY} Z`
-            : "";
+        const lineD = buildSmoothSparkPath(coords);
         const lastPt = coords[coords.length - 1];
-        const gradId = `trendGrad_${cfg.field}`;
+        const glowId = `sparkGlow_${cfg.field}`;
 
         wrapEl.innerHTML = `
-            <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="block overflow-visible select-none">
+            <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="block overflow-visible select-none">
                 <defs>
-                    <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="${cfg.color}" stop-opacity="0.32"></stop>
-                        <stop offset="100%" stop-color="${cfg.color}" stop-opacity="0.02"></stop>
-                    </linearGradient>
+                    <filter id="${glowId}" x="-20%" y="-30%" width="140%" height="160%">
+                        <feGaussianBlur stdDeviation="2.2" result="blur"></feGaussianBlur>
+                        <feMerge>
+                            <feMergeNode in="blur"></feMergeNode>
+                            <feMergeNode in="SourceGraphic"></feMergeNode>
+                        </feMerge>
+                    </filter>
                 </defs>
-                <line x1="${padX}" y1="${baseY}" x2="${W - padX}" y2="${baseY}" stroke="#334155" stroke-width="1" stroke-dasharray="3,3"></line>
-                ${areaD ? `<path d="${areaD}" fill="url(#${gradId})"></path>` : ""}
-                ${coords.length > 1 ? `<path d="${lineD}" fill="none" stroke="${cfg.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>` : ""}
-                <line id="${cfg.cursorId}" x1="${lastPt.x.toFixed(1)}" y1="${padTop}" x2="${lastPt.x.toFixed(1)}" y2="${baseY}" stroke="${cfg.color}" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2,2" visibility="hidden"></line>
-                <circle id="${cfg.dotId}" cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="3.2" fill="${cfg.color}" stroke="#0f172a" stroke-width="1.5"></circle>
+                ${coords.length > 1 ? `<path d="${lineD}" fill="none" stroke="${cfg.color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#${glowId})"></path>` : ""}
+                <circle id="${cfg.dotId}" cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="2.8" fill="${cfg.color}" stroke="#0f172a" stroke-width="1.2"></circle>
                 <title>${escapeTrendText(lastPt.label)}: ${lastPt.val}</title>
             </svg>
         `;
-
-        wrapEl.__trendState = { coords, defaultValText, defaultMetaText, valEl, metaEl, cursorId: cfg.cursorId, dotId: cfg.dotId };
-        if (!wrapEl.__trendBound) {
-            wrapEl.__trendBound = true;
-            wrapEl.addEventListener("mousemove", (e) => {
-                const st = wrapEl.__trendState;
-                if (!st || !st.coords.length) return;
-                const rect = wrapEl.getBoundingClientRect();
-                const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / Math.max(1, rect.width)));
-                const idx = Math.round(ratio * (st.coords.length - 1));
-                const pt = st.coords[idx];
-                const dot = document.getElementById(st.dotId);
-                const cur = document.getElementById(st.cursorId);
-                if (dot) { dot.setAttribute("cx", pt.x.toFixed(1)); dot.setAttribute("cy", pt.y.toFixed(1)); }
-                if (cur) { cur.setAttribute("x1", pt.x.toFixed(1)); cur.setAttribute("x2", pt.x.toFixed(1)); cur.setAttribute("visibility", "visible"); }
-                if (st.valEl) st.valEl.textContent = String(pt.val);
-                if (st.metaEl) st.metaEl.textContent = `${pt.label} WIB`;
-            });
-            wrapEl.addEventListener("mouseleave", () => {
-                const st = wrapEl.__trendState;
-                if (!st || !st.coords.length) return;
-                const last = st.coords[st.coords.length - 1];
-                const dot = document.getElementById(st.dotId);
-                const cur = document.getElementById(st.cursorId);
-                if (dot) { dot.setAttribute("cx", last.x.toFixed(1)); dot.setAttribute("cy", last.y.toFixed(1)); }
-                if (cur) cur.setAttribute("visibility", "hidden");
-                if (st.valEl) st.valEl.textContent = st.defaultValText;
-                if (st.metaEl) st.metaEl.textContent = st.defaultMetaText;
-            });
-        }
     }
 
     function paintAlarmTrendCards(rows) {
@@ -5528,20 +5545,22 @@
             deltaId: "trendSiteDownDelta",
             metaId: "trendSiteDownMeta",
             wrapId: "trendSiteDownChart",
-            cursorId: "trendSiteDownCursor",
             dotId: "trendSiteDownDot"
         }, rows);
         renderMiniTrendCard({
             field: "mains_fail",
-            color: "#facc15",
+            color: "#f59e0b",
             valId: "trendMainsFailVal",
             deltaId: "trendMainsFailDelta",
             metaId: "trendMainsFailMeta",
             wrapId: "trendMainsFailChart",
-            cursorId: "trendMainsFailCursor",
             dotId: "trendMainsFailDot"
         }, rows);
     }
+
+    window.__paintAlarmTrendWithLive = function () {
+        paintAlarmTrendCards(lastAlarmTrendRows);
+    };
 
     window.loadAlarmTrendCharts = async function () {
         const sb = getSb();
@@ -5562,10 +5581,6 @@
                 .limit(24);
             if (error) {
                 console.warn("[SB_TREND] Gagal memuat v_alarm_log_chart:", error);
-                ["trendSiteDownMeta", "trendMainsFailMeta"].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.textContent = `Error log: ${error.message}`;
-                });
                 return;
             }
             lastAlarmTrendRows = (data || []).slice().reverse();
@@ -5584,13 +5599,6 @@
             kickOff();
         }
         setInterval(() => window.loadAlarmTrendCharts(), 60000);
-        let resizeTimer = null;
-        window.addEventListener("resize", () => {
-            clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => {
-                if (lastAlarmTrendRows.length) paintAlarmTrendCards(lastAlarmTrendRows);
-            }, 200);
-        });
     }
     window.loadPicDropdownOptions = async function () {
     const sb = getSb();
