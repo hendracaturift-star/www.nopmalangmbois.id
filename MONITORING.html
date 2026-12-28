@@ -3232,6 +3232,26 @@
             return !["-", "N/A", "#N/A", "NULL", "UNDEFINED", "NONE", "00:00:00", "#REF!", "#VALUE!"].includes(up);
         }
 
+        function isBackupGensetStatus(statusVal) {
+            const stUp = (statusVal || "").toString().trim().replace(/\s+/g, " ").toUpperCase();
+            if (!stUp) return false;
+            return stUp === "BACKUP GENSET" || (stUp.includes("BACKUP GENSET") && !stUp.includes("BELUM") && !stUp.includes("NEED") && !stUp.includes("WAIT"));
+        }
+
+        function getDisplayDurasiText(rawDurasi, effStatus) {
+            if (isBackupGensetStatus(effStatus)) {
+                return "GENSET ON";
+            }
+            return hasValidValue(rawDurasi) ? String(rawDurasi).trim() : "-";
+        }
+
+        function buildDurasiCellHtml(rawDurasi, effStatus) {
+            if (isBackupGensetStatus(effStatus)) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10.5px] font-extrabold tracking-wide"><i class="fa-solid fa-bolt text-yellow-300 text-[9.5px]"></i>GENSET ON</span>`;
+            }
+            return escapeHtml(rawDurasi || "-");
+        }
+
         function generateSiteMatchKeyGroups(rawSite) {
             const clean = (rawSite || "").toString().trim().toUpperCase();
             if (!clean) return { exactKeys: [], fallbackKeys: [] };
@@ -3456,7 +3476,9 @@
                 const dn = (row[UT_COL_DOWN] || "").toString().trim();
                 const cd = (row[UT_COL_CELL_DOWN] || "").toString().trim();
                 const gs = (row[UT_COL_GENSET] || "").toString().trim();
-                const dur = (row[UT_COL_DURASI] || "").toString().trim();
+                const rawDur = (row[UT_COL_DURASI] || "").toString().trim();
+                const isGensetOn = isBackupGensetStatus(eff.status);
+                const dur = isGensetOn ? "GENSET ON" : rawDur;
                 const remark = (row[UT_COL_N] || "").toString().trim();
 
                 const combined = [eff.pic, eff.status, remark, gs].filter(Boolean).join(" | ").toUpperCase();
@@ -3531,6 +3553,7 @@
                     timeCellDown: cd,
                     gensetInfo: gs,
                     durasi: dur,
+                    isGensetOn,
                     pic: eff.pic,
                     picStatus: eff.status,
                     remark
@@ -3653,7 +3676,7 @@
                         ${hasValidValue(statusInfo.timeDown) ? `<div><span style="color:#94a3b8;">Down:</span> <b style="color:#fca5a5;">${escapeHtml(statusInfo.timeDown)}</b></div>` : ""}
                         ${hasValidValue(statusInfo.timeMainsFail) ? `<div><span style="color:#94a3b8;">Mains Fail:</span> <b style="color:#fdba74;">${escapeHtml(statusInfo.timeMainsFail)}</b></div>` : ""}
                         ${hasValidValue(statusInfo.timeCellDown) ? `<div><span style="color:#94a3b8;">Cell Down:</span> <b style="color:#d8b4fe;">${escapeHtml(statusInfo.timeCellDown)}</b></div>` : ""}
-                        ${hasValidValue(statusInfo.durasi) ? `<div><span style="color:#94a3b8;">Durasi:</span> <b style="color:#fde047;">${escapeHtml(statusInfo.durasi)}</b></div>` : ""}
+                        ${hasValidValue(statusInfo.durasi) ? `<div><span style="color:#94a3b8;">Durasi:</span> <b style="color:${statusInfo.isGensetOn ? '#4ade80' : '#fde047'};">${escapeHtml(statusInfo.durasi)}</b></div>` : ""}
                         ${hasValidValue(statusInfo.pic) ? `<div><span style="color:#94a3b8;">PIC:</span> <b style="color:#67e8f9;">${escapeHtml(statusInfo.pic)}</b> ${hasValidValue(statusInfo.picStatus) ? `(${escapeHtml(statusInfo.picStatus)})` : ""}</div>` : ""}
                         ${hasValidValue(statusInfo.remark) ? `<div><span style="color:#94a3b8;">Remark:</span> <span>${escapeHtml(statusInfo.remark)}</span></div>` : ""}
                     </div>
@@ -4518,8 +4541,13 @@
             const isSaving = Boolean(savingSiteStatusMap[siteKey]);
             tr.classList.toggle("impact-row-syncing", isSaving);
 
+            const durasiCell = tr.querySelector("td[data-col='durasi']");
             const picCell = tr.querySelector("td[data-col='pic']");
             const statusCell = tr.querySelector("td[data-col='status']");
+
+            if (durasiCell) {
+                durasiCell.innerHTML = buildDurasiCellHtml(rowObj[UT_COL_DURASI], eff.status);
+            }
 
             if (picCell) {
                 const sel = picCell.querySelector("select.impact-pic-select");
@@ -4823,7 +4851,7 @@
                         <td class="px-2.5 py-2 text-[11px] text-yellow-200 whitespace-nowrap">${escapeHtml(row[UT_COL_GENSET] || "-")}</td>
                         <td class="px-2.5 py-2 text-[11px] font-mono text-slate-300 whitespace-nowrap">${escapeHtml(row[UT_COL_BBT_EST] || "-")}</td>
                         <td class="px-2.5 py-2 text-[11px] font-mono text-slate-300 whitespace-nowrap">${escapeHtml(row[UT_COL_BBT_REAL] || "-")}</td>
-                        <td class="px-2.5 py-2 text-[11px] font-mono font-bold text-amber-200 whitespace-nowrap">${escapeHtml(row[UT_COL_DURASI] || "-")}</td>
+                        <td data-col="durasi" class="px-2.5 py-2 text-[11px] font-mono font-bold text-amber-200 whitespace-nowrap">${buildDurasiCellHtml(row[UT_COL_DURASI], eff.status)}</td>
                         <td data-col="pic" class="px-2 py-1.5 whitespace-nowrap min-w-[155px]">
                             <select ${isSaving ? "disabled" : ""}
                                 onchange="handleDashboardPicChange(this, '${safeSiteAttr}')"
@@ -4949,7 +4977,7 @@
                             <td class="px-3 py-2 font-mono font-bold text-white">${escapeHtml(r[UT_COL_SITE_ID] || "-")}</td>
                             <td class="px-3 py-2 text-slate-300">${escapeHtml(r[UT_COL_CLASS] || "-")}</td>
                             <td class="px-3 py-2 font-mono text-rose-300">${escapeHtml(r[UT_COL_DOWN] || r[UT_COL_MAINS_FAIL] || "-")}</td>
-                            <td class="px-3 py-2 font-mono text-amber-300">${escapeHtml(r[UT_COL_DURASI] || "-")}</td>
+                            <td class="px-3 py-2 font-mono text-amber-300 whitespace-nowrap">${buildDurasiCellHtml(r[UT_COL_DURASI], eff.status)}</td>
                             <td class="px-3 py-2 font-semibold text-cyan-300">${escapeHtml(eff.pic || "-")}</td>
                             <td class="px-3 py-2 text-slate-200">${escapeHtml(eff.status || r[UT_COL_N] || "-")}</td>
                         </tr>
@@ -4970,7 +4998,7 @@
             const btn = document.getElementById("btnCopyTelkomList");
             const text = rows.map((r, idx) => {
                 const eff = getEffectiveImpactRowValues(r);
-                return `${idx + 1}. ${r[UT_COL_SITE_ID]} (${r[UT_COL_KABUPATEN]}) | Class: ${r[UT_COL_CLASS]} | Durasi: ${r[UT_COL_DURASI] || "-"} | PIC: ${eff.pic || "-"} | ${eff.status || r[UT_COL_N] || "-"}`;
+                return `${idx + 1}. ${r[UT_COL_SITE_ID]} (${r[UT_COL_KABUPATEN]}) | Class: ${r[UT_COL_CLASS]} | Durasi: ${getDisplayDurasiText(r[UT_COL_DURASI], eff.status)} | PIC: ${eff.pic || "-"} | ${eff.status || r[UT_COL_N] || "-"}`;
             }).join("\n");
 
             try {
