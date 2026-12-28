@@ -5299,7 +5299,12 @@
     });
 
     const teams = Array.isArray(teamMasterRows) ? teamMasterRows : [];
-    const totalTeam = teams.length;
+    const uniqueClusters = new Set(
+            teams
+                .map(t => String(t["CLUSTER"] ?? "").trim().replace(/\s+/g, " ").toUpperCase())
+                .filter(c => c && !/(^|[^A-Z0-9])MS([^A-Z0-9]|$)/.test(c))
+    );
+    const totalTeam = uniqueClusters.size;
     let otw = 0, ONSITE = 0, telkom = 0;
     teams.forEach(t => {
       const st = String(t["Status"] || "").toUpperCase();
@@ -5685,8 +5690,8 @@
           "Site ID": cleanSite,
           "Status": cleanStatus
         })
-        .eq("No.", matchedTeamRow["No."])
-        .select('"No.","TEAM","Site ID","Status"');
+        .eq("TEAM", matchedTeamRow["TEAM"])
+        .select('*');
 
       if (saveErr) {
         await rollbackAndFail(`Gagal update "Update Team": ${saveErr.message}`, saveErr);
