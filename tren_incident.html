@@ -2185,66 +2185,114 @@
     })();
 
     // ==========================================
-// PATCH v11: TREN DARI SERVER (v_alarm_log_chart) SAJA
-// ==========================================
-(function () {
-  try {
-    localStorage.removeItem("nop_malang_dashboard_tren_log_sb_v1");
-  } catch (_) {}
+    // PATCH v12: TREN DARI v_alarm_log_chart (BUCKET SLOT 30M + SYNC CHART & TABEL)
+    // ==========================================
+    (function () {
+      function toWibSlotKey30m(rawTs) {
+        const s = String(rawTs || "").replace("T", " ").trim();
+        const m = s.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2})/);
+        if (!m) return "";
+        const slotMin = Number(m[3]) < 30 ? "00" : "30";
+        return `${m[1]} ${m[2]}:${slotMin}`;
+      }
 
-  const _origLoad = window.loadLiveDashboardData;
-  window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
-    if (typeof _origLoad === "function") {
-      await _origLoad(forceDapotRefresh);
-    }
+      function toShortLabel(slotKey) {
+        const m = String(slotKey || "").match(/^\d{4}-(\d{2})-(\d{2})\s+(\d{2}:\d{2})$/);
+        return m ? `${m[2]}/${m[1]} ${m[3]}` : slotKey;
+      }
 
-    const sb = typeof getSb === "function" ? getSb() : window.sbClient;
-    if (!sb || typeof trendHistoryStore === "undefined") return;
+      function syncRecordByClassTableV12(slots, kabKey = "ALL") {
+        const tbody = document.querySelector("#recordByClassTable tbody, table[id*='record'] tbody");
+        const latestEl = document.getElementById("recordClassLatestLabel");
+        if (!tbody || typeof trendHistoryStore === "undefined" || !Array.isArray(slots) || slots.length === 0) return;
 
-    const { data, error } = await sb
-      .from("v_alarm_log_chart")
-      .select("id,logged_at_wib,label_waktu,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,source")
-      .order("logged_at_wib", { ascending: true })
-      .limit(24);
+        const classes = ["Diamond", "Platinum", "Gold", "Silver", "Bronze"];
+        const rowsHtml = [];
 
-    if (error || !Array.isArray(data) || data.length === 0) return;
+        const totalRowCells = slots.map((slot) => {
+          const item = trendHistoryStore[`${slot}|${kabKey}`] || trendHistoryStore[`${slot}|ALL`];
+          const v = item?.down?.total ?? 0;
+          return `<td>${v}</td>`;
+        }).join("");
+        rowsHtml.push(`<tr class="row-total"><td>TOTAL SITE DOWN</td>${totalRowCells}</tr>`);
 
-    // Reset store agar tidak tercampur cache lokal lama
-    Object.keys(trendHistoryStore).forEach((k) => delete trendHistoryStore[k]);
+        classes.forEach((cls) => {
+          const cells = slots.map((slot) => {
+            const item = trendHistoryStore[`${slot}|${kabKey}`] || trendHistoryStore[`${slot}|ALL`];
+            const v = item?.down?.[cls] ?? 0;
+            return `<td>${v}</td>`;
+          }).join("");
+          rowsHtml.push(`<tr><td>${cls}</td>${cells}</tr>`);
+        });
 
-    data.forEach((row) => {
-      const ts = String(row.logged_at_wib || "").replace("T", " ").slice(0, 16);
-      if (!ts) return;
-      const key = `${ts}|ALL`;
-      trendHistoryStore[key] = {
-        slotKey: ts,
-        label: row.label_waktu || ts.slice(5),
-        kab: "ALL",
-        source: row.source || "server_log",
-        down: {
-          total: Number(row.site_down) || 0,
-          Diamond: Number(row.sd_diamond) || 0,
-          Platinum: Number(row.sd_platinum) || 0,
-          Gold: Number(row.sd_gold) || 0,
-          Silver: Number(row.sd_silver) || 0,
-          Bronze: Number(row.sd_bronze) || 0,
-          sites: "",
-          rootCause: ""
-        },
-        mains: {
-          total: Number(row.mains_fail) || 0,
-          Diamond: 0, Platinum: 0, Gold: 0, Silver: 0, Bronze: 0,
-          sites: "",
-          rootCause: ""
+        tbody.innerHTML = rowsHtml.join("");
+        const lastSlot = slots[slots.length - 1];
+        const lastItem = trendHistoryStore[`${lastSlot}|${kabKey}`] || trendHistoryStore[`${lastSlot}|ALL`];
+        if (latestEl) {
+          latestEl.textContent = `Latest (${lastSlot.slice(11)}): ${lastItem?.down?.total ?? 0} Down`;
         }
-      };
-    });
+      }
 
-    if (typeof window.applyFilters === "function") {
-      window.applyFilters();
-    }
-  };
-})();
+      const _origLoad = window.loadLiveDashboardData;
+      window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
+        if (typeof _origLoad === "function") {
+          await _origLoad(forceDapotRefresh);
+        }
+
+        const sb = typeof getSb === "function" ? getSb() : window.sbClient;
+        if (!sb || typeof trendHistoryStore === "undefined") return;
+
+        const { data, error } = await sb
+          .from("v_alarm_log_chart")
+          .select("id,logged_at_wib,label_waktu,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,source")
+          .order("logged_at_wib", { ascending: true })
+          .limit(48);
+
+        if (error || !Array.isArray(data) || data.length === 0) return;
+
+        Object.keys(trendHistoryStore).forEach((k) => delete trendHistoryStore[k]);
+
+        // Dedupe per slot 30m: ambil log paling akhir di slot tersebut
+        const bySlot = new Map();
+        data.forEach((row) => {
+          const slotKey = toWibSlotKey30m(row.logged_at_wib);
+          if (!slotKey) return;
+          bySlot.set(slotKey, row);
+        });
+
+        const sortedSlots = Array.from(bySlot.keys()).sort().slice(-16);
+        sortedSlots.forEach((slotKey) => {
+          const row = bySlot.get(slotKey);
+          trendHistoryStore[`${slotKey}|ALL`] = {
+            slotKey,
+            label: toShortLabel(slotKey),
+            kab: "ALL",
+            source: row.source || "server_log",
+            down: {
+              total: Number(row.site_down) || 0,
+              Diamond: Number(row.sd_diamond) || 0,
+              Platinum: Number(row.sd_platinum) || 0,
+              Gold: Number(row.sd_gold) || 0,
+              Silver: Number(row.sd_silver) || 0,
+              Bronze: Number(row.sd_bronze) || 0,
+              sites: "",
+              rootCause: ""
+            },
+            mains: {
+              total: Number(row.mains_fail) || 0,
+              Diamond: 0, Platinum: 0, Gold: 0, Silver: 0, Bronze: 0,
+              sites: "",
+              rootCause: ""
+            }
+          };
+        });
+
+        if (typeof window.applyFilters === "function") {
+          window.applyFilters();
+        }
+        syncRecordByClassTableV12(sortedSlots, document.getElementById("filterKab")?.value || "ALL");
+      };
+    })();
   </script>
 </body>
 </html>
