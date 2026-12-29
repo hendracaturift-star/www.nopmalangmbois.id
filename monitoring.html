@@ -4837,7 +4837,7 @@
                 return `
                     <tr data-site-key="${escapeHtml(siteKey)}" class="${rowHighlight} ${isSaving ? "impact-row-syncing" : ""} border-b border-slate-800/70 transition-colors text-xs">
                         <td class="px-2.5 py-2 text-[11px] text-slate-300 whitespace-nowrap">${escapeHtml(row[UT_COL_KABUPATEN] || "-")}</td>
-                        <td class="px-2.5 py-2 font-mono font-bold text-white whitespace-nowrap">
+                        <td class="px-2.5 py-2 text-[11px] text-slate-300 whitespace-nowrap">
                             <button type="button" onclick="flyToSiteFromTable('${safeSiteAttr}')" class="hover:text-sky-300 hover:underline transition cursor-pointer text-left" title="Klik untuk fokus koordinat site di peta">
                                 ${escapeHtml(siteId)}
                             </button>
@@ -4850,7 +4850,7 @@
                         <td class="px-2.5 py-2 text-[11px] text-yellow-200 whitespace-nowrap">${escapeHtml(row[UT_COL_GENSET] || "-")}</td>
                         <td class="px-2.5 py-2 text-[11px] font-mono text-slate-300 whitespace-nowrap">${escapeHtml(row[UT_COL_BBT_EST] || "-")}</td>
                         <td class="px-2.5 py-2 text-[11px] font-mono text-slate-300 whitespace-nowrap">${escapeHtml(row[UT_COL_BBT_REAL] || "-")}</td>
-                        <td data-col="durasi" class="px-2.5 py-2 text-[11px] font-mono font-bold text-amber-200 whitespace-nowrap">${buildDurasiCellHtml(row[UT_COL_DURASI], eff.status)}</td>
+                        <td data-col="durasi" class="px-2.5 py-2 text-[11px] text-slate-300 whitespace-nowrap">${buildDurasiCellHtml(row[UT_COL_DURASI], eff.status)}</td>
                         <td data-col="pic" class="px-2 py-1.5 whitespace-nowrap min-w-[155px]">
                             <select ${isSaving ? "disabled" : ""}
                                 onchange="handleDashboardPicChange(this, '${safeSiteAttr}')"
@@ -4974,9 +4974,9 @@
                         <tr class="hover:bg-slate-800/40">
                             <td class="px-3 py-2 text-slate-300">${escapeHtml(r[UT_COL_KABUPATEN] || "-")}</td>
                             <td class="px-3 py-2 font-mono font-bold text-white">${escapeHtml(r[UT_COL_SITE_ID] || "-")}</td>
-                            <td class="px-3 py-2 text-slate-300">${escapeHtml(r[UT_COL_CLASS] || "-")}</td>
+                            <td class="px-3 py-2 text-slate-300">${escapeHtml(r[UT_COL_SITE_ID] || "-")}</td>
                             <td class="px-3 py-2 font-mono text-rose-300">${escapeHtml(r[UT_COL_DOWN] || r[UT_COL_MAINS_FAIL] || "-")}</td>
-                            <td class="px-3 py-2 font-mono text-amber-300 whitespace-nowrap">${buildDurasiCellHtml(r[UT_COL_DURASI], eff.status)}</td>
+                            <td class="px-3 py-2 text-slate-300 whitespace-nowrap">${buildDurasiCellHtml(r[UT_COL_DURASI], eff.status)}</td>
                             <td class="px-3 py-2 font-semibold text-cyan-300">${escapeHtml(eff.pic || "-")}</td>
                             <td class="px-3 py-2 text-slate-200">${escapeHtml(eff.status || r[UT_COL_N] || "-")}</td>
                         </tr>
