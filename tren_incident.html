@@ -2039,6 +2039,150 @@
         if (telkomEl) telkomEl.textContent = `Telkom: ${teamSummary.telkom || 0}`;
       }
     };
+
+    // ==========================================
+    // PATCH v8: CATATAN / NOTE DARI SUPABASE (v_note_summary_nop_malang)
+    // ==========================================
+    (function () {
+      const KAB_ORDER = [
+        "KOTA BATU",
+        "BLITAR",
+        "KOTA BLITAR",
+        "MALANG",
+        "KOTA MALANG",
+        "TULUNGAGUNG"
+      ];
+
+      function normalizeKabNote(raw) {
+        const u = String(raw || "").trim().toUpperCase().replace(/\s+/g, " ");
+        if (!u) return "";
+        if (u === "BATU" || u === "KOTA BATU") return "KOTA BATU";
+        if (u === "KOTA BLITAR") return "KOTA BLITAR";
+        if (u === "BLITAR" || u === "KAB. BLITAR" || u === "KABUPATEN BLITAR") return "BLITAR";
+        if (u === "KOTA MALANG") return "KOTA MALANG";
+        if (u === "MALANG" || u === "KAB. MALANG" || u === "KABUPATEN MALANG") return "MALANG";
+        if (u === "TULUNGAGUNG" || u === "KAB. TULUNGAGUNG" || u === "KABUPATEN TULUNGAGUNG") return "TULUNGAGUNG";
+        return u;
+      }
+
+      function fmtPctId(num, den) {
+        const val = typeof den === "number" && den > 0 ? (num / den) * 100 : (Number(num) || 0);
+        return `${val.toFixed(2).replace(".", ",")}%`;
+      }
+
+      function formatNoteTextFromRows(rows) {
+        const map = new Map();
+        (rows || []).forEach((r) => {
+          const kab = normalizeKabNote(r.kabupaten);
+          if (!kab) return;
+          map.set(kab, {
+            kabupaten: kab,
+            totalSite: Number(r.total_site) || 0,
+            siteDown: Number(r.site_down) || 0,
+            siteDownPct: r.site_down_pct,
+            ne5gTotal: Number(r.ne_5g_total) || 0,
+            ne5gDown: Number(r.ne_5g_down) || 0,
+            ne5gPct: r.ne_5g_down_pct,
+            ne4gTotal: Number(r.ne_4g_total) || 0,
+            ne4gDown: Number(r.ne_4g_down) || 0,
+            ne4gPct: r.ne_4g_down_pct,
+            ne2gTotal: Number(r.ne_2g_total) || 0,
+            ne2gDown: Number(r.ne_2g_down) || 0,
+            ne2gPct: r.ne_2g_down_pct
+          });
+        });
+
+        const ordered = KAB_ORDER.map((k) => map.get(k) || {
+          kabupaten: k, totalSite: 0, siteDown: 0, siteDownPct: 0,
+          ne5gTotal: 0, ne5gDown: 0, ne5gPct: 0,
+          ne4gTotal: 0, ne4gDown: 0, ne4gPct: 0,
+          ne2gTotal: 0, ne2gDown: 0, ne2gPct: 0
+        });
+
+        const sumTotal = ordered.reduce((a, b) => a + b.totalSite, 0);
+        const sumDown = ordered.reduce((a, b) => a + b.siteDown, 0);
+
+        const lines = [
+          "*SUMMARY NOP MALANG*",
+          "Total Site / Site Down / Site Down %",
+          `${sumTotal} / ${sumDown} / ${fmtPctId(sumDown, sumTotal)}`
+        ];
+
+        ordered.forEach((item) => {
+          lines.push(
+            "",
+            `*${item.kabupaten}*`,
+            "Total Site / Site Down / Site Down %",
+            `${item.totalSite} / ${item.siteDown} / ${fmtPctId(item.siteDownPct, item.totalSite > 0 ? null : 0)}`,
+            "NE 5G / 5G Down / Site Down %",
+            `${item.ne5gTotal} / ${item.ne5gDown} / ${fmtPctId(item.ne5gPct, item.ne5gTotal > 0 ? null : 0)}`,
+            "NE 4G / 4G Down / Site Down %",
+            `${item.ne4gTotal} / ${item.ne4gDown} / ${fmtPctId(item.ne4gPct, item.ne4gTotal > 0 ? null : 0)}`,
+            "NE 2G / 2G Down / Site Down %",
+            `${item.ne2gTotal} / ${item.ne2gDown} / ${fmtPctId(item.ne2gPct, item.ne2gTotal > 0 ? null : 0)}`
+          );
+        });
+
+        return lines.join("\n");
+      }
+
+      window.loadNoteFromSpreadsheet = async function () {
+        const sb = typeof getSb === "function" ? getSb() : window.sbClient;
+        if (sb) {
+          try {
+            const { data, error } = await sb
+              .from("v_note_summary_nop_malang")
+              .select("*")
+              .order("sort_order", { ascending: true });
+
+            if (!error && Array.isArray(data) && data.length > 0) {
+              return {
+                text: formatNoteTextFromRows(data),
+                source: "Supabase Live • v_note_summary_nop_malang"
+              };
+            }
+          } catch (_) {}
+        }
+
+        const dapotList = typeof dapotSitesList !== "undefined" ? dapotSitesList : [];
+        const alarmsList = typeof allAlarmRecords !== "undefined" ? allAlarmRecords : [];
+        const totalMap = new Map();
+        const downMap = new Map();
+
+        dapotList.forEach((s) => {
+          const kab = normalizeKabNote(s.kabupaten);
+          const key = String(s.siteCode || s.siteId || "").trim().toUpperCase();
+          if (!kab || !key) return;
+          if (!totalMap.has(kab)) totalMap.set(kab, new Set());
+          totalMap.get(kab).add(key);
+        });
+
+        alarmsList.filter((a) => Boolean(a.isDown)).forEach((a) => {
+          const kab = normalizeKabNote(a.kabupaten);
+          const key = String(a.siteCode || a.siteId || "").trim().toUpperCase();
+          if (!kab || !key) return;
+          if (!downMap.has(kab)) downMap.set(kab, new Set());
+          downMap.get(kab).add(key);
+        });
+
+        const fallbackRows = KAB_ORDER.map((kab, idx) => {
+          const totalSite = totalMap.get(kab)?.size || 0;
+          const siteDown = downMap.get(kab)?.size || 0;
+          return {
+            sort_order: idx + 1,
+            kabupaten: kab,
+            total_site: totalSite,
+            site_down: siteDown,
+            site_down_pct: totalSite > 0 ? (siteDown / totalSite) * 100 : 0
+          };
+        });
+
+        return {
+          text: formatNoteTextFromRows(fallbackRows),
+          source: "Supabase Live • DAPOT MASTER + v_update_team (DOWN)"
+        };
+      };
+    })();
   </script>
 </body>
 </html>
