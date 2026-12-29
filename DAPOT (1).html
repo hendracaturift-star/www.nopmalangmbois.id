@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAPOT NOP Malang - Dashboard</title>
+    <!-- Favicon / Logo Icon -->
+    <link rel="icon" type="image/webp" href="https://lh3.googleusercontent.com/d/15UA5qP3LT0Ko888CZ3JNVmR-szjvHguK">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #090e1a;
+        }
+        /* Gradasi Dark Navy */
+        .sidebar-bg {
+            background: linear-gradient(180deg, #090e1a 0%, #12233d 55%, #0a111f 100%);
+        }
+        .topbar-bg {
+            background: linear-gradient(90deg, #090e1a 0%, #13233d 50%, #0b1324 100%);
+        }
+        /* Background Lock Screen dengan Gradasi Menyatu ke Warna Dashboard */
+        .lock-screen-bg {
+            background-color: #090e1a;
+            background-image:
+                radial-gradient(circle at 50% 45%, rgba(220, 31, 54, 0.16) 0%, rgba(18, 35, 61, 0.55) 45%, rgba(9, 14, 26, 0.93) 85%, #090e1a 100%),
+                linear-gradient(180deg, rgba(9, 14, 26, 0.85) 0%, rgba(18, 35, 61, 0.45) 50%, rgba(9, 14, 26, 0.92) 100%),
+                linear-gradient(90deg, #090e1a 0%, rgba(9, 14, 26, 0.35) 20%, rgba(9, 14, 26, 0.35) 80%, #090e1a 100%),
+                url('https://lh3.googleusercontent.com/d/17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+        }
+        /* Animasi Logo Berputar 360 Derajat Ke Depan dan Ke Belakang */
+        .logo-spin-wrapper {
+            perspective: 900px;
+        }
+        .logo-spin-360 {
+            transform-style: preserve-3d;
+            animation: spinBackAndForth360 7s ease-in-out infinite;
+        }
+        @keyframes spinBackAndForth360 {
+            0% {
+                transform: rotateY(0deg);
+            }
+            45% {
+                transform: rotateY(360deg);
+            }
+            55% {
+                transform: rotateY(360deg);
+            }
+            100% {
+                transform: rotateY(0deg);
+            }
+        }
+        /* Animasi Getar Saat Kode Akses Salah */
+        @keyframes shakeCard {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shakeCard 0.4s ease-in-out;
+        }
+        /* Background Layar Default dengan Gradasi Menyatu ke Warna Dashboard (Tanpa Garis Tepi) */
+        .default-hero-bg {
+            background-color: #090e1a;
+            background-image:
+                radial-gradient(ellipse at 50% 48%, rgba(18, 35, 61, 0.18) 0%, rgba(9, 14, 26, 0.78) 68%, #090e1a 100%),
+                linear-gradient(180deg, #090e1a 0%, rgba(18, 35, 61, 0.35) 28%, rgba(10, 17, 31, 0.45) 72%, #090e1a 100%),
+                linear-gradient(90deg, #090e1a 0%, rgba(9, 14, 26, 0.25) 18%, rgba(9, 14, 26, 0.25) 82%, #090e1a 100%),
+                url('https://lh3.googleusercontent.com/d/17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi');
+            background-size: cover;
+            background-position: center center;
+            background-repeat: no-repeat;
+        }
+        /* Gradasi Menu Aktif Merah-Oranye */
+        .menu-active-gradient {
+            background: linear-gradient(90deg, #dc1f36 0%, #f36c21 100%) !important;
+            color: #ffffff !important;
+            border-color: transparent !important;
+            box-shadow: 0 2px 8px rgba(220, 31, 54, 0.35);
+        }
+        .menu-parent-active {
+            background: linear-gradient(90deg, rgba(220, 31, 54, 0.22) 0%, rgba(243, 108, 33, 0.18) 100%);
+            border-color: rgba(243, 108, 33, 0.5) !important;
+            color: #ffffff !important;
+        }
+        ::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .sidebar-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: rgba(30, 51, 84, 0.7);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased flex h-screen overflow-hidden bg-[#090e1a]">
+
+    <!-- Halaman Kunci Akses Sebelum Masuk Dashboard -->
+    <div id="lockScreenOverlay" class="fixed inset-0 z-50 lock-screen-bg flex flex-col items-center justify-center p-6 transition-all duration-500 select-none">
+        
+        <!-- Logo Sisi Kiri Atas -->
+        <div class="fixed top-4 left-4 sm:top-6 sm:left-8 z-20 logo-spin-wrapper">
+            <div class="w-24 h-14 sm:w-32 sm:h-16 md:w-36 md:h-20 flex items-center justify-center">
+                <img 
+                    src="https://lh3.googleusercontent.com/d/1Si7psWZ9O5iymTBEE4g1njx5oBq8eO0o" 
+                    onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id=1Si7psWZ9O5iymTBEE4g1njx5oBq8eO0o&sz=w600';"
+                    alt="Logo Kiri Atas" 
+                    class="logo-spin-360 w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.85)]"
+                >
+            </div>
+        </div>
+
+        <!-- Logo Sisi Kanan Atas -->
+        <div class="fixed top-4 right-4 sm:top-6 sm:right-8 z-20 logo-spin-wrapper">
+            <div class="w-24 h-14 sm:w-32 sm:h-16 md:w-36 md:h-20 flex items-center justify-center">
+                <img 
+                    src="https://lh3.googleusercontent.com/d/1G3dVLl3NVdu51sdr99YQVNap09o6WE_H" 
+                    onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id=1G3dVLl3NVdu51sdr99YQVNap09o6WE_H&sz=w600';"
+                    alt="Logo Kanan Atas" 
+                    class="logo-spin-360 w-full h-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.85)]"
+                >
+            </div>
+        </div>
+
+        <!-- Ambient Glow Tengah -->
+        <div class="absolute w-80 h-80 sm:w-[420px] sm:h-[420px] rounded-full bg-gradient-to-tr from-[#dc1f36]/15 via-sky-500/10 to-[#f36c21]/15 blur-3xl pointer-events-none"></div>
+
+        <!-- Konten Gembok & Input CODE Akses (Tanpa Kotak Card & Tanpa Bingkai) -->
+        <div id="lockCard" class="relative z-10 w-full max-w-xs sm:max-w-sm text-center">
+            
+            <!-- Ikon Gembok Tanpa Bingkai Luar -->
+            <div id="lockBadgeGlow" class="mx-auto mb-5 w-16 h-16 rounded-2xl bg-gradient-to-br from-[#dc1f36] to-[#f36c21] flex items-center justify-center shadow-[0_10px_30px_rgba(220,31,54,0.55)] transition-all duration-300">
+                <i id="lockIcon" class="fa-solid fa-lock text-white text-2xl"></i>
+            </div>
+
+            <h1 class="text-white font-bold text-lg tracking-wider uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">DAPOT NOP Malang</h1>
+            <p class="text-slate-300 text-xs mt-1 mb-6 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">Masukkan CODE Akses untuk membuka dashboard</p>
+
+            <form onsubmit="verifyAccessCode(event)" class="space-y-4">
+                <div class="relative">
+                    <input 
+                        type="password" 
+                        id="accessCodeInput" 
+                        inputmode="numeric"
+                        autocomplete="off"
+                        autofocus
+                        placeholder="CODE AKSES" 
+                        class="w-full bg-[#090e1a]/75 backdrop-blur-sm border border-slate-600/70 focus:border-[#f36c21] focus:ring-2 focus:ring-[#f36c21]/25 text-white placeholder-slate-400 text-center text-base font-bold tracking-[0.35em] rounded-xl px-4 py-3 focus:outline-none transition shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+                    >
+                    <button type="button" onclick="toggleCodeVisibility()" title="Tampilkan / Sembunyikan Kode" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-orange-400 transition">
+                        <i id="toggleEyeIcon" class="fa-solid fa-eye text-xs"></i>
+                    </button>
+                </div>
+
+                <p id="lockErrorMsg" class="text-[11px] text-rose-400 font-medium hidden drop-shadow">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> CODE akses salah, silakan coba lagi.
+                </p>
+
+                <button 
+                    type="submit" 
+                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#dc1f36] to-[#f36c21] hover:brightness-110 active:scale-[0.99] text-white font-semibold text-xs tracking-wider uppercase shadow-[0_8px_25px_rgba(220,31,54,0.45)] transition flex items-center justify-center gap-2"
+                >
+                    <i class="fa-solid fa-key"></i> Masuk Dashboard
+                </button>
+            </form>
+
+            <div class="mt-6 text-[10px] text-slate-400 drop-shadow">
+                copyright by mustofa v3.3
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Menu Kiri -->
+    <aside class="sidebar-bg text-slate-300 w-64 flex-shrink-0 flex flex-col border-r border-slate-800/90 relative overflow-hidden text-xs">
+        
+        <!-- Logo Watermark Transparan di Bagian Atas & Digeser ke Kanan -->
+        <img 
+            src="https://lh3.googleusercontent.com/d/1G3dVLl3NVdu51sdr99YQVNap09o6WE_H" 
+            onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id=1G3dVLl3NVdu51sdr99YQVNap09o6WE_H&sz=w600';"
+            alt="Watermark Logo" 
+            class="absolute top-20 -right-6 w-52 h-auto opacity-20 grayscale contrast-125 pointer-events-none select-none z-0"
+        >
+
+        <!-- Logo / Header Sidebar -->
+        <div class="p-4 border-b border-slate-800/90 flex items-center gap-2.5 text-white font-bold text-sm tracking-wide relative z-10">
+            <div class="w-6 h-6 rounded bg-gradient-to-br from-[#dc1f36] to-[#f36c21] flex items-center justify-center shadow-sm">
+                <i class="fa-solid fa-layer-group text-white text-xs"></i>
+            </div>
+            <span>DAPOT NOP Malang</span>
+        </div>
+
+        <!-- Daftar Menu (Card Transparan di Atas Watermark) -->
+        <div class="p-3 space-y-2 overflow-y-auto flex-1 relative z-10 sidebar-scroll">
+            <!-- Menu Utama INFORMASI SITE -->
+            <div>
+                <a href="javascript:void(0);" onclick="switchView('informasiSite', event, this)" id="defaultMenuInformasi" class="menu-btn parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-circle-info text-[11px] text-orange-400"></i> INFORMASI SITE</span>
+                </a>
+            </div>
+
+            <!-- Menu Utama DATA POWER -->
+            <div>
+                <button onclick="toggleSubmenu('submenuPower', 'iconPower')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-bolt text-[11px] text-amber-400"></i> DATA POWER</span>
+                    <i id="iconPower" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuPower" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('idPelanggan', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> ID Pelanggan
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('rectifier', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Data Rectifier
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('battery', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Data Battery
+                    </a>
+                </div>
+            </div>
+
+            <!-- Menu Utama DATA RBS -->
+            <div>
+                <button onclick="toggleSubmenu('submenuRbs', 'iconRbs')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-tower-broadcast text-[11px] text-sky-400"></i> DATA RBS</span>
+                    <i id="iconRbs" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuRbs" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('rbsOverview', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Overview RBS
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('dataCell', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Data Cell
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('dataAntena', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Data Antena
+                    </a>
+                </div>
+            </div>
+
+            <!-- Menu Utama DATA TRANSPORT -->
+            <div>
+                <button onclick="toggleSubmenu('submenuTransport', 'iconTransport')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-network-wired text-[11px] text-emerald-400"></i> DATA TRANSPORT</span>
+                    <i id="iconTransport" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuTransport" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('transportStatus', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Status Transport
+                    </a>
+                </div>
+            </div>
+
+            <!-- Menu Utama DATA MATERIAL -->
+            <div>
+                <button onclick="toggleSubmenu('submenuMaterial', 'iconMaterial')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-boxes-stacked text-[11px] text-indigo-400"></i> DATA MATERIAL</span>
+                    <i id="iconMaterial" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuMaterial" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('materialPower', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Power
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('materialRbs', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> RBS
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('materialTransport', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Transport
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('materialSerbaserbi', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Serba-Serbi
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('materialEvent', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Material Event
+                    </a>
+                </div>
+            </div>
+
+            <!-- Menu Utama WORK OPERATION -->
+            <div>
+                <button onclick="toggleSubmenu('submenuWorkOp', 'iconWorkOp')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-briefcase text-[11px] text-rose-400"></i> WORK OPERATION</span>
+                    <i id="iconWorkOp" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuWorkOp" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('swakelola', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Swakelola
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('kut', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> KUT
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('event', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Event
+                    </a>
+                </div>
+            </div>
+
+            <!-- Menu Utama AKUN TEAM -->
+            <div>
+                <button onclick="toggleSubmenu('submenuAkunTeam', 'iconAkunTeam')" class="parent-menu w-full flex items-center justify-between px-3 py-2 bg-transparent hover:bg-white/5 border border-white/10 text-slate-200 font-semibold rounded transition focus:outline-none">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-users text-[11px] text-cyan-400"></i> AKUN TEAM</span>
+                    <i id="iconAkunTeam" class="fa-solid fa-chevron-right text-[10px] text-slate-400 transition-transform"></i>
+                </button>
+                <div id="submenuAkunTeam" class="pl-3 pr-1 py-1 space-y-1 mt-1" style="display: none;">
+                    <a href="javascript:void(0);" onclick="switchView('akunSwfm', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> SWFM
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('akunSmartPti', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Smart PTI
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('akunSmartDmt', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Smart DMT
+                    </a>
+                    <a href="javascript:void(0);" onclick="switchView('akunSmartCmi', event, this)" class="menu-btn flex items-center gap-2 px-3 py-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded transition">
+                        <i class="fa-solid fa-angle-right text-[9px]"></i> Smart CMI
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Sidebar -->
+        <div class="mt-auto p-3 border-t border-slate-800/90 flex items-center justify-between relative z-10 bg-transparent">
+            <i onclick="resetToDefaultHome()" title="Kembali ke Beranda" class="fa-solid fa-bars cursor-pointer text-slate-400 hover:text-white transition"></i>
+            <span class="text-[10px] text-slate-400">copyright by mustofa v3.3</span>
+        </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 flex flex-col h-screen overflow-hidden bg-[#090e1a]">
+        <!-- Top Toolbar & Filter -->
+        <header class="topbar-bg border-b border-slate-800/90 px-4 py-3 flex flex-col gap-2.5 shadow-sm z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <button onclick="loadDashboardData()" class="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1.5 shadow-xs transition">
+                        <i class="fa-solid fa-rotate"></i> Refresh
+                    </button>
+                    <button onclick="exportToExcel()" class="bg-slate-800/90 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded flex items-center gap-1.5 shadow-xs transition">
+                        <i class="fa-solid fa-file-excel text-emerald-400"></i> Export
+                    </button>
+                </div>
+                <div id="dataCounter" class="text-xs font-semibold text-slate-300 bg-slate-900/80 border border-slate-700/80 px-3 py-1 rounded">
+                    Total Data: -
+                </div>
+            </div>
+
+            <!-- Filter -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <div>
+                    <input type="text" id="searchSite" onkeyup="handleFilterInput()" placeholder="Filter berdasarkan Site ID atau Site Name..." class="w-full text-xs bg-[#0c1424] border border-slate-700/90 text-slate-100 placeholder-slate-400 rounded px-3 py-1.5 focus:outline-none focus:border-orange-500 transition">
+                </div>
+                <div>
+                    <input type="text" id="searchFop" onkeyup="handleFilterInput()" placeholder="Filter berdasarkan FOP..." class="w-full text-xs bg-[#0c1424] border border-slate-700/90 text-slate-100 placeholder-slate-400 rounded px-3 py-1.5 focus:outline-none focus:border-orange-500 transition">
+                </div>
+            </div>
+        </header>
+
+        <!-- Area Konten Utama -->
+        <main class="flex-1 overflow-auto bg-[#090e1a] relative flex flex-col">
+            
+            <!-- Tampilan Default Background Elegan dengan Gradasi Dashboard & Logo Proporsional -->
+            <div id="defaultWhiteView" class="absolute inset-0 default-hero-bg flex items-center justify-center p-6 select-none overflow-hidden">
+                <!-- Ambient Glow Lembut di Tengah Belakang Logo -->
+                <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-sky-500/10 blur-3xl pointer-events-none"></div>
+                <img 
+                    src="https://lh3.googleusercontent.com/d/1Si7psWZ9O5iymTBEE4g1njx5oBq8eO0o" 
+                    onerror="this.onerror=null; this.src='https://drive.google.com/thumbnail?id=1Si7psWZ9O5iymTBEE4g1njx5oBq8eO0o&sz=w1000';"
+                    alt="NOP MALANG MBOIS" 
+                    class="relative z-10 w-60 sm:w-72 md:w-80 lg:w-[340px] max-w-[72vw] max-h-[54vh] h-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.85)]"
+                >
+            </div>
+
+            <!-- Tampilan Tabel -->
+            <div id="tableViewContainer" class="m-2 flex-1 overflow-auto border border-slate-200 rounded flex-col bg-white" style="display: none;">
+                <div class="flex-1 overflow-auto">
+                    <table class="w-full text-left text-[11px] text-slate-700 whitespace-nowrap border-collapse">
+                        <thead id="tableHeader" class="bg-[#12233d] text-slate-100 uppercase font-semibold sticky top-0 border-b border-slate-300 z-10 shadow-xs">
+                            <!-- Header Kolom Dinamis -->
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-slate-200 bg-white">
+                            <tr><td colspan="17" class="text-center py-12 text-slate-400"><i class="fa-solid fa-spinner fa-spin text-lg mb-2"></i><p>Memuat data...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Navigasi Pagination -->
+                <div class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 flex items-center justify-between text-xs text-slate-600">
+                    <div id="pageInfo">Menampilkan 0 - 0 dari 0 data</div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="changePage(-1)" id="prevBtn" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-xs">
+                            <i class="fa-solid fa-chevron-left mr-1"></i> Prev
+                        </button>
+                        <span id="pageIndicator" class="font-semibold px-2">Hal 1 / 1</span>
+                        <button onclick="changePage(1)" id="nextBtn" class="px-3 py-1 bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium shadow-xs">
+                            Next <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tampilan Placeholder Kosong untuk Menu yang Belum Terhubung Sheet -->
+            <div id="placeholderViewContainer" class="absolute inset-0 bg-[#090e1a] p-6 flex items-center justify-center" style="display: none;">
+                <div class="text-center text-slate-400">
+                    <i class="fa-solid fa-folder-open text-4xl mb-3 text-slate-600"></i>
+                    <p class="text-xs font-medium">Data untuk menu ini belum tersedia.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Script Pengolahan Data -->
+    <script>
+        // Kode Akses Masuk Halaman
+        const VALID_ACCESS_CODE = "2027";
+
+        function toggleCodeVisibility() {
+            const input = document.getElementById('accessCodeInput');
+            const eyeIcon = document.getElementById('toggleEyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+            input.focus();
+        }
+
+        function verifyAccessCode(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById('accessCodeInput');
+            const errorMsg = document.getElementById('lockErrorMsg');
+            const lockCard = document.getElementById('lockCard');
+            const lockIcon = document.getElementById('lockIcon');
+            const lockBadgeGlow = document.getElementById('lockBadgeGlow');
+            const overlay = document.getElementById('lockScreenOverlay');
+
+            if (input.value.trim() === VALID_ACCESS_CODE) {
+                errorMsg.classList.add('hidden');
+                input.classList.remove('border-rose-500');
+                input.classList.add('border-emerald-500');
+
+                lockIcon.classList.remove('fa-lock');
+                lockIcon.classList.add('fa-lock-open');
+                lockBadgeGlow.classList.remove('from-[#dc1f36]', 'to-[#f36c21]');
+                lockBadgeGlow.classList.add('from-emerald-500', 'to-teal-500');
+
+                setTimeout(() => {
+                    overlay.classList.add('opacity-0', 'scale-105', 'pointer-events-none');
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 500);
+                }, 280);
+            } else {
+                errorMsg.classList.remove('hidden');
+                input.classList.add('border-rose-500');
+                lockCard.classList.remove('animate-shake');
+                void lockCard.offsetWidth;
+                lockCard.classList.add('animate-shake');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // ID Spreadsheet Utama
+        const SPREADSHEET_ID = "1O_6qJQFieDC8DrJaTDuPIAYCNu9OPO6Zi73wFvHZD20";
+        
+        // ID Spreadsheet Khusus DATA RBS
+        const SPREADSHEET_ID_RBS_BOARD = "1v2g9fT5GdjMMzpCPrMQKIpuUc-kwOoR_AsoDVRBnlgk";
+        const SPREADSHEET_ID_RANSYS = "1Y681xhA-xgpIKTWq89vqEtoiZEAot9ySY3kwvyYmCCs";
+
+        // Konfigurasi dinamis untuk setiap View
+        const informasiSiteConfig = {
+            title: "Informasi Site",
+            sheetName: "Data SITE",
+            fopColIndex: 4,
+            indices: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], 
+            headers: ["No", "Site ID", "Site Name", "Class Site", "FOP", "Latitude", "Longitude", "Categori Site", "Tower Type", "Kecamatan", "Kota", "Site Owner", "Site HUB", "Genset", "Status Shelter"],
+            filename: "Informasi_Site_NOP_Malang.csv"
+        };
+
+        const rectifierConfig = {
+            title: "Data Rectifier",
+            sheetName: "ALL DATA DAPOT",
+            fopColIndex: 10,
+            indices: [5, 6, 9, 10, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57],
+            headers: ["No", "SiteID", "Site Name", "Class SWFM", "FOP & MS Sept", "Kategori Rectifier", "rectifier_1", "Daya Rectifier", "Total module installed", "Total Load Rectifier", "Load running", "Kategori Rectifier_2", "Rectifier_2", "Daya Modul Rectifier_2", "Jumlah Modul_2", "Load Rectifier (A)_2", "LOAD Running 2", "Kategori Rectifier 3", "Rectifier_3", "Daya Modul Rectifier_3", "Jumlah Modul_3", "Load Rectifier (A)_3", "LOAD Running3", "Kategori Rectifier 4", "Rectifier_4", "Daya Modul Rectifier_4", "Jumlah Modul_4", "Load Rectifier (A)_4", "LOAD Running4"],
+            filename: "Data_Rectifier_Kategori_NOP_Malang.csv"
+        };
+
+        const batteryConfig = {
+            title: "Data Battery",
+            sheetName: "ALL DATA DAPOT",
+            fopColIndex: 10,
+            indices: [5, 6, 9, 10, 64, 84, 79, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78],
+            headers: ["No", "SiteID", "Site Name", "Class SWFM", "FOP & MS Sept", "Battery On Site", "Status Belting", "BBLT Prio", "History Stolen", "BBLT Backup", "SN Lithium", "Lithium Reloc", "Jml Lithium-1", "Jml VRLA-1", "Jml Lithium-2", "Jml VRLA-2","Jml Lithium-3", "Jml VRLA-3", "Jml Lithium-4", "Jml VRLA-4", "Jml Lithium-5", "Jml VRLA-5"],
+            filename: "Data_Battery_NOP_Malang.csv"
+        };
+
+        const transportStatusConfig = {
+            title: "Status Transport",
+            sheetName: "ALL DATA DAPOT",
+            fopColIndex: 10,
+            indices: [5, 6, 9, 10, 24, 25, 26, 27, 81], 
+            headers: ["No", "SiteID", "Site Name", "Class SWFM", "FOP Cluster", "Media Transmisi", "Type Transport", "Data Metro", "Data OLT", "OSN"],
+            filename: "Status_Transport_NOP_Malang.csv"
+        };
+
+        const idPelangganConfig = {
+            title: "ID Pelanggan",
+            sheetName: "Data PLN",
+            indices: [6, 7, 0, 1, 3, 2, 4, 11, 13, 12], 
+            headers: ["No", "Site ID", "Site Name", "ID Pelanggan", "IPEL Name", "Daya", "Golongan IPEL", "Type KWH", "Status Site", "Status IPEL", "Tower Owner"],
+            filename: "Data_ID_Pelanggan_NOP_Malang.csv"
+        };
+
+        // --- KONFIGURASI DATA RBS ---
+        const rbsOverviewConfig = {
+            title: "Overview RBS",
+            spreadsheetId: SPREADSHEET_ID_RBS_BOARD,
+            sheetName: "Board",
+            fopColIndex: 0, // Kolom Cluster
+            indices: [1, 4, 0, 2, 9, 10, 18, 34, 32, 36, 43, 40],
+            headers: ["No", "Site ID", "NE Name", "Cluster", "NE Type", "Board Name", "Board Type", "Subrack No.", "Slot No.", "SN (Bar Code)", "Software Version", "Hardware Version", "Vendor"],
+            filename: "Overview_RBS_Board_NOP_Malang.csv"
+        };
+
+        const dataCellConfig = {
+            title: "Data Cell",
+            spreadsheetId: SPREADSHEET_ID_RANSYS,
+            cacheKey: "RANSYS_DATA_CELL_MALANG",
+            nopFilter: "MALANG", // Hanya menampilkan NOP Malang
+            fopColIndex: 2, // Index ke-2 pada hasil normalisasi adalah kolom Kabupaten
+            sheets: [
+                { sheetName: "2G", indices: [2, 7, 37, 38, 14, 3, 5, 9, 22, 21, 25] },
+                { sheetName: "4G", indices: [2, 6, 43, 44, 12, 3, 5, 8, 19, 16, 22] },
+                { sheetName: "5G", indices: [2, 7, 34, 35, 13, 3, 6, 9, 18, 17, 21] }
+            ],
+            headers: ["No", "Site ID", "Site Name", "Kabupaten", "NOP", "Teknologi", "NE ID", "CI", "Cell Name", "Band", "BTS Type", "Status On Air"],
+            filename: "Data_Cell_NOP_Malang.csv"
+        };
+
+        const dataAntenaConfig = {
+            title: "Data Antena",
+            spreadsheetId: SPREADSHEET_ID_RANSYS,
+            cacheKey: "RANSYS_DATA_ANTENA_MALANG_V2",
+            nopFilter: "MALANG", // Hanya menampilkan NOP Malang
+            fopColIndex: 2, // Index ke-2 pada hasil normalisasi adalah kolom Kabupaten
+            sheets: [
+                { sheetName: "2G", indices: [2, 7, 37, 38, 14, 15, 9, 22, 33, 27, 28, 29, 30, 31, 34] },
+                { sheetName: "4G", indices: [2, 6, 43, 44, 12, 14, 8, 19, 39, 33, 34, 35, 36, 37, 40] },
+                { sheetName: "5G", indices: [2, 7, 34, 35, 13, 14, 9, 18, 29, 23, 24, 25, 26, 27, 30] }
+            ],
+            headers: ["No", "Site ID", "Site Name", "Kabupaten", "NOP", "Teknologi", "Sector ID", "Cell Name", "Band", "Antenna Type", "Azimuth", "E-Tilt", "M-Tilt", "Antenna Height", "Beamwidth", "RET / Non-RET"],
+            filename: "Data_Antena_NOP_Malang.csv"
+        };
+
+        let currentMode = null;
+        let currentLoadedSheet = ''; 
+                        try { syncDapotToBagong_(false); } catch (_) {}
+        let allRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        const rowsPerPage = 100;
+
+        function toggleSubmenu(submenuId, iconId) {
+            let submenu = document.getElementById(submenuId);
+            let icon = document.getElementById(iconId);
+            if (submenu.style.display === 'none') {
+                submenu.style.display = 'block';
+                icon.style.transform = 'rotate(90deg)';
+            } else {
+                submenu.style.display = 'none';
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        function getActiveConfig() {
+            if (!currentMode) return null;
+            const configs = {
+                informasiSite: informasiSiteConfig,
+                rectifier: rectifierConfig,
+                battery: batteryConfig,
+                transportStatus: transportStatusConfig,
+                idPelanggan: idPelangganConfig,
+                rbsOverview: rbsOverviewConfig,
+                dataCell: dataCellConfig,
+                dataAntena: dataAntenaConfig
+            };
+            return configs[currentMode] || null;
+        }
+
+        function getEffectiveIndices(config) {
+            if (config.sheets) {
+                return config.headers.slice(1).map((_, idx) => idx);
+            }
+            return config.indices;
+        }
+
+        function colIndexToLetter(index) {
+            let letter = '';
+            let temp = index;
+            while (temp >= 0) {
+                letter = String.fromCharCode((temp % 26) + 65) + letter;
+                temp = Math.floor(temp / 26) - 1;
+            }
+            return letter;
+        }
+
+        function resetToDefaultHome() {
+            currentMode = null;
+            document.getElementById('searchSite').value = '';
+            document.getElementById('searchFop').value = '';
+            document.getElementById('searchFop').placeholder = 'Filter berdasarkan FOP...';
+
+            document.querySelectorAll('.menu-btn').forEach(a => {
+                a.classList.remove('menu-active-gradient', 'font-medium', 'text-white');
+                a.classList.add('text-slate-300');
+            });
+            document.querySelectorAll('.parent-menu').forEach(btn => {
+                btn.classList.remove('menu-active-gradient', 'menu-parent-active');
+            });
+
+            document.getElementById('tableViewContainer').style.display = 'none';
+            document.getElementById('placeholderViewContainer').style.display = 'none';
+            document.getElementById('defaultWhiteView').style.display = 'flex';
+            document.getElementById('dataCounter').innerText = 'Total Data: -';
+        }
+
+        function switchView(mode, event, el, preserveFilter = false) {
+            if (event) event.preventDefault();
+            currentMode = mode;
+            
+            document.querySelectorAll('.menu-btn').forEach(a => {
+                a.classList.remove('menu-active-gradient', 'font-medium', 'text-white');
+                a.classList.add('text-slate-300');
+            });
+
+            document.querySelectorAll('.parent-menu').forEach(btn => {
+                btn.classList.remove('menu-active-gradient', 'menu-parent-active');
+            });
+            
+            if (el) {
+                el.classList.remove('text-slate-300');
+                el.classList.add('menu-active-gradient', 'font-medium');
+                
+                if (!el.classList.contains('parent-menu')) {
+                    let parentDiv = el.closest('div').parentElement.closest('div');
+                    let parentButton = parentDiv ? parentDiv.querySelector('.parent-menu') : null;
+                    if (parentButton) {
+                        parentButton.classList.add('menu-parent-active');
+                    }
+                }
+            }
+            
+            let activeConfig = getActiveConfig();
+            let defaultView = document.getElementById('defaultWhiteView');
+            let tableView = document.getElementById('tableViewContainer');
+            let placeholderView = document.getElementById('placeholderViewContainer');
+
+            defaultView.style.display = 'none';
+
+            if (activeConfig) {
+                placeholderView.style.display = 'none';
+                tableView.style.display = 'flex';
+                
+                let searchFopInput = document.getElementById('searchFop');
+                if (currentMode === 'idPelanggan') {
+                    searchFopInput.placeholder = 'Filter berdasarkan ID Pelanggan...';
+                } else if (currentMode === 'rbsOverview') {
+                    searchFopInput.placeholder = 'Filter berdasarkan Cluster...';
+                } else if (currentMode === 'dataCell' || currentMode === 'dataAntena') {
+                    searchFopInput.placeholder = 'Filter berdasarkan Kabupaten...';
+                } else {
+                    searchFopInput.placeholder = 'Filter berdasarkan FOP...';
+                }
+                
+                if (!preserveFilter) {
+                    document.getElementById('searchSite').value = '';
+                    document.getElementById('searchFop').value = '';
+                }
+
+                let targetSpreadsheetId = activeConfig.spreadsheetId || SPREADSHEET_ID;
+                let sheetCacheKey = activeConfig.cacheKey || `${targetSpreadsheetId}_${activeConfig.sheetName}`;
+
+                if (currentLoadedSheet !== sheetCacheKey) {
+                    loadDashboardData(preserveFilter);
+                } else {
+                    if (preserveFilter) {
+                        filterData();
+                    } else {
+                        filteredRows = allRows;
+                        currentPage = 1;
+                        renderDashboard(filteredRows);
+                    }
+                }
+            } else {
+                tableView.style.display = 'none';
+                placeholderView.style.display = 'flex';
+                document.getElementById('dataCounter').innerText = `Total Data: 0 baris`;
+            }
+        }
+
+        function handleFilterInput() {
+            let qSite = document.getElementById('searchSite').value.trim();
+            let qFop = document.getElementById('searchFop').value.trim();
+
+            if (!currentMode) {
+                if (qSite !== '' || qFop !== '') {
+                    let defaultBtn = document.getElementById('defaultMenuInformasi');
+                    switchView('informasiSite', null, defaultBtn, true);
+                }
+                return;
+            }
+
+            filterData();
+        }
+
+        function cleanHeaderRows(rows, colSiteId) {
+            let startIndex = 0;
+            for (let i = 0; i < rows.length; i++) {
+                let rawVal = rows[i][colSiteId] ? rows[i][colSiteId].trim().toLowerCase() : '';
+                let cleanVal = rawVal.replace(/[^a-z]/g, ''); 
+                
+                if (cleanVal === 'siteid' || cleanVal === 'idsite' || cleanVal === 'kodesite' || rawVal === '') {
+                    startIndex = i + 1;
+                } else {
+                    break; 
+                }
+            }
+            return rows.slice(startIndex).filter(row => row[colSiteId] && row[colSiteId].trim() !== '');
+        }
+
+        function loadDashboardData(applyFilterAfterLoad = false) {
+            let activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            let targetSpreadsheetId = activeConfig.spreadsheetId || SPREADSHEET_ID;
+            let tbody = document.getElementById('tableBody');
+            let thead = document.getElementById('tableHeader');
+            
+            let headerHtml = `<tr>`;
+            activeConfig.headers.forEach((h, idx) => {
+                let widthClass = idx === 0 ? 'w-12 text-center' : '';
+                headerHtml += `<th class="px-3 py-2.5 border-r border-slate-700 ${widthClass}">${h}</th>`;
+            });
+            headerHtml += `</tr>`;
+            thead.innerHTML = headerHtml;
+
+            let loadingLabel = activeConfig.sheets 
+                ? activeConfig.sheets.map(s => s.sheetName).join(', ') + (activeConfig.nopFilter ? ` (NOP ${activeConfig.nopFilter})` : '')
+                : activeConfig.sheetName;
+            tbody.innerHTML = `<tr><td colspan="${activeConfig.headers.length}" class="text-center py-12 text-slate-400"><i class="fa-solid fa-spinner fa-spin text-lg mb-2 text-blue-600"></i><p>Memuat data dari ${loadingLabel}...</p></td></tr>`;
+
+            // Mode Multi-Sheet (Data Cell & Data Antena: 2G, 4G, 5G)
+            if (activeConfig.sheets) {
+                let fetchPromises = activeConfig.sheets.map(sheetCfg => {
+                    let selectCols = sheetCfg.indices.map(colIndexToLetter).join(',');
+                    let tqQuery = `SELECT ${selectCols}`;
+                    if (activeConfig.nopFilter) {
+                        let nopColLetter = colIndexToLetter(sheetCfg.indices[3]);
+                        tqQuery += ` WHERE upper(${nopColLetter}) = '${activeConfig.nopFilter.toUpperCase()}'`;
+                    }
+                    let url = `https://docs.google.com/spreadsheets/d/${targetSpreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetCfg.sheetName)}&tq=${encodeURIComponent(tqQuery)}&cb=${new Date().getTime()}`;
+                    return fetch(url)
+                        .then(res => res.text())
+                        .then(csvText => {
+                            let cleaned = cleanHeaderRows(parseCSV(csvText), 0);
+                            if (activeConfig.nopFilter) {
+                                let targetNop = activeConfig.nopFilter.toUpperCase();
+                                cleaned = cleaned.filter(row => (row[3] || '').trim().toUpperCase() === targetNop);
+                            }
+                            return cleaned;
+                        });
+                });
+
+                Promise.all(fetchPromises)
+                    .then(results => {
+                        allRows = results.flat();
+                        filteredRows = allRows;
+                        currentPage = 1;
+                        currentLoadedSheet = activeConfig.cacheKey || `${targetSpreadsheetId}_${loadingLabel}`;
+                        try { syncDapotToBagong_(false); } catch (_) {}
+
+                        if (applyFilterAfterLoad) {
+                            filterData();
+                        } else {
+                            renderDashboard(filteredRows);
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Gagal mengambil data:', err);
+                        tbody.innerHTML = `<tr><td colspan="${activeConfig.headers.length}" class="text-center py-12 text-red-500">Gagal memuat data. Pastikan akses file Spreadsheet diset ke Public / Anyone with the link.</td></tr>`;
+                    });
+                return;
+            }
+
+            // Mode Single-Sheet
+            let targetSheetName = activeConfig.sheetName;
+            const sheetUrl = `https://docs.google.com/spreadsheets/d/${targetSpreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(targetSheetName)}&cb=${new Date().getTime()}`;
+
+            fetch(sheetUrl)
+                .then(res => res.text())
+                .then(csvText => {
+                    let rows = parseCSV(csvText);
+                    if (rows.length > 0) {
+                        let colSiteId = activeConfig.indices[0]; 
+                        allRows = cleanHeaderRows(rows, colSiteId);
+                        filteredRows = allRows;
+                        currentPage = 1;
+                        currentLoadedSheet = `${targetSpreadsheetId}_${targetSheetName}`;
+                        try { syncDapotToBagong_(false); } catch (_) {}
+
+                        if (applyFilterAfterLoad) {
+                            filterData();
+                        } else {
+                            renderDashboard(filteredRows);
+                        }
+                        try { syncDapotToBagong_(false); } catch (_) {}
+                    }
+                })
+                .catch(err => {
+                    console.error('Gagal mengambil data:', err);
+                    tbody.innerHTML = `<tr><td colspan="${activeConfig.headers.length}" class="text-center py-12 text-red-500">Gagal memuat data. Pastikan akses file Spreadsheet diset ke Public / Anyone with the link.</td></tr>`;
+                });
+        }
+
+        
+        const BAGONG_GAS_PROXY_URL = "https://script.google.com/macros/s/AKfycbxQ9o1Zu-owAXoBePTelmxjl8Wq4JkTVuDxf1gOhLzTanetO9cFX_R3U9LqJXISDlah/exec";
+        const BAGONG_DAPOT_STATE_KEY = "bagong_dapot_sync_state_v1";
+        let _bagongDapotLastSyncAt = 0;
+        let _bagongDapotLastSig = "";
+
+        function _dapotColIdxByHeader_(cfg, namePart) {
+            if (!cfg || !Array.isArray(cfg.headers) || !Array.isArray(cfg.indices)) return -1;
+            const target = String(namePart || "").toLowerCase();
+            for (let i = 0; i < cfg.indices.length; i++) {
+                const h = String(cfg.headers[i + 1] || "").toLowerCase();
+                if (h.includes(target)) return cfg.indices[i];
+            }
+            return -1;
+        }
+
+        function _dapotCountBy_(rows, colIdx, maxKeys = 12) {
+            if (colIdx < 0 || !Array.isArray(rows)) return {};
+            const map = {};
+            rows.forEach(r => {
+                const v = String((r && r[colIdx]) || "").trim();
+                if (!v || v === "-") return;
+                map[v] = (map[v] || 0) + 1;
+            });
+            const out = {};
+            Object.entries(map)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, maxKeys)
+                .forEach(([k, v]) => { out[k] = v; });
+            return out;
+        }
+
+        function syncDapotToBagong_(force = false) {
+            if (!BAGONG_GAS_PROXY_URL || !getActiveConfig()) return;
+            const rows = Array.isArray(allRows) ? allRows : [];
+            if (rows.length === 0) return;
+
+            let state = { source: "DAPOT", tabs: {} };
+            try {
+                const saved = JSON.parse(localStorage.getItem(BAGONG_DAPOT_STATE_KEY) || "null");
+                if (saved && typeof saved === "object") {
+                    state = saved;
+                    if (!state.tabs || typeof state.tabs !== "object") state.tabs = {};
+                }
+            } catch (_) {}
+
+            const tabTitle = String(getActiveConfig().title || getActiveConfig().sheetName || "DAPOT").trim();
+            const nowStr = new Date().toLocaleString("id-ID");
+            const colSiteId = Array.isArray(getActiveConfig().indices) ? getActiveConfig().indices[0] : -1;
+
+            const tabSummary = {
+                total_rows: rows.length,
+                synced_at: nowStr
+            };
+
+            if (tabTitle === "Informasi Site") {
+                state.total_sites = rows.length;
+                state.by_kota = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "kota"), 10);
+                state.by_class = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "class"), 10);
+                state.by_fop = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "fop"), 12);
+                state.by_owner = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "site owner"), 12);
+                state.by_category = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "categori"), 10);
+                state.by_tower_type = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "tower type"), 10);
+                state.by_genset = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "genset"), 8);
+                state.by_shelter = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "shelter"), 8);
+                if (colSiteId >= 0) {
+                    state.sample_ids = rows.slice(0, 25).map(r => String((r && r[colSiteId]) || "").trim()).filter(Boolean);
+                }
+            } else if (tabTitle === "Data Rectifier") {
+                tabSummary.by_kategori = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "kategori rectifier"), 10);
+            } else if (tabTitle === "Data Battery") {
+                tabSummary.battery_on_site = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "battery on site"), 10);
+                tabSummary.bblt_prio = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "bblt prio"), 8);
+            } else if (tabTitle === "Status Transport") {
+                tabSummary.by_media = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "media transmisi"), 10);
+                tabSummary.by_type = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "type transport"), 10);
+            } else if (tabTitle === "ID Pelanggan") {
+                tabSummary.by_status_site = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "status site"), 8);
+                tabSummary.by_status_ipel = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "status ipel"), 8);
+                tabSummary.by_tower_owner = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "tower owner"), 10);
+            } else if (tabTitle === "Overview RBS") {
+                tabSummary.by_vendor = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "vendor"), 8);
+                tabSummary.by_ne_type = _dapotCountBy_(rows, _dapotColIdxByHeader_(getActiveConfig(), "ne type"), 10);
+            }
+
+            state.tabs[tabTitle] = tabSummary;
+            state.source = "DAPOT";
+            state.active_tab = tabTitle;
+            state.synced_at = nowStr;
+            if (!state.total_sites) state.total_sites = rows.length;
+
+            try { localStorage.setItem(BAGONG_DAPOT_STATE_KEY, JSON.stringify(state)); } catch (_) {}
+
+            const sig = JSON.stringify({ t: tabTitle, n: rows.length, ts: state.total_sites, tabs: Object.keys(state.tabs).sort() });
+            const now = Date.now();
+            if (!force) {
+                if (sig === _bagongDapotLastSig && now - _bagongDapotLastSyncAt < 60000) return;
+                if (sig !== _bagongDapotLastSig && now - _bagongDapotLastSyncAt < 1500) return;
+            }
+            _bagongDapotLastSig = sig;
+            _bagongDapotLastSyncAt = now;
+
+            fetch(BAGONG_GAS_PROXY_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                    action: "set_context",
+                    page_key: "dapot",
+                    page_label: "DAPOT",
+                    data: state
+                }),
+                redirect: "follow"
+            }).catch(() => {});
+        }
+function parseCSV(text) {
+            let lines = text.split(/\r\n|\n/);
+            return lines.map(line => {
+                let row = [];
+                let insideQuote = false;
+                let entry = '';
+                for (let i = 0; i < line.length; i++) {
+                    let char = line[i];
+                    if (char === '"') {
+                        insideQuote = !insideQuote;
+                    } else if (char === ',' && !insideQuote) {
+                        row.push(entry.trim().replace(/^"|"$/g, ''));
+                        entry = '';
+                    } else {
+                        entry += char;
+                    }
+                }
+                row.push(entry.trim().replace(/^"|"$/g, ''));
+                return row;
+            });
+        }
+
+        function filterData() {
+            let querySite = document.getElementById('searchSite').value.toLowerCase();
+            let queryKedua = document.getElementById('searchFop').value.toLowerCase();
+            let activeConfig = getActiveConfig();
+            
+            if (!activeConfig) return;
+
+            let indices = getEffectiveIndices(activeConfig);
+            let colSiteId = indices[0];
+            let colSiteName = indices[1];
+            
+            let colSecondary = -1;
+            if (currentMode === 'idPelanggan') {
+                colSecondary = indices[2];
+            } else if (activeConfig.fopColIndex !== undefined) {
+                colSecondary = activeConfig.fopColIndex;
+            }
+
+            filteredRows = allRows.filter(row => {
+                let siteId = (row[colSiteId] || '').toLowerCase();
+                let siteName = (row[colSiteName] || '').toLowerCase();
+                let matchSite = siteId.includes(querySite) || siteName.includes(querySite);
+                
+                let matchSecondary = true;
+                if (colSecondary !== -1) {
+                    let val = (row[colSecondary] || '').toLowerCase();
+                    matchSecondary = val.includes(queryKedua);
+                }
+
+                return matchSite && matchSecondary;
+            });
+
+            currentPage = 1; 
+            renderDashboard(filteredRows);
+        }
+
+        function changePage(direction) {
+            let totalPages = Math.ceil(filteredRows.length / rowsPerPage) || 1;
+            currentPage += direction;
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            renderDashboard(filteredRows);
+        }
+
+        function renderDashboard(dataRows) {
+            let activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            let indices = getEffectiveIndices(activeConfig);
+            let tbody = document.getElementById('tableBody');
+            let counter = document.getElementById('dataCounter');
+            let pageInfo = document.getElementById('pageInfo');
+            let pageIndicator = document.getElementById('pageIndicator');
+            let prevBtn = document.getElementById('prevBtn');
+            let nextBtn = document.getElementById('nextBtn');
+            
+            let totalData = dataRows.length;
+            let totalPages = Math.ceil(totalData / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            let startIndex = (currentPage - 1) * rowsPerPage;
+            let endIndex = startIndex + rowsPerPage;
+            let displayRows = dataRows.slice(startIndex, endIndex);
+
+            let bodyHtml = '';
+            displayRows.forEach((row, idx) => {
+                let absoluteIdx = startIndex + idx + 1;
+                bodyHtml += `<tr class="hover:bg-blue-50/50 transition">`;
+                bodyHtml += `<td class="px-3 py-2 border-r border-b border-slate-200 text-slate-400 text-center font-medium">${absoluteIdx}</td>`;
+                
+                indices.forEach((colIdx, colIndex) => {
+                    let cellVal = (row[colIdx] !== undefined && row[colIdx] !== '') ? row[colIdx] : '-';
+                    
+                    if (currentMode === 'informasiSite' && colIndex === 1) {
+                        let latVal = row[5] !== undefined ? row[5].trim() : '';
+                        let longVal = row[6] !== undefined ? row[6].trim() : '';
+                        
+                        if (latVal && longVal && latVal !== '-' && longVal !== '-') {
+                            let mapsUrl = `https://www.google.com/maps/search/?api=1&query=${latVal},${longVal}`;
+                            cellVal = `<a href="${mapsUrl}" target="_blank" class="text-blue-600 hover:text-blue-800 underline font-semibold flex items-center gap-1" title="Buka di Google Maps"><i class="fa-solid fa-map-location-dot text-xs"></i>${cellVal}</a>`;
+                        }
+                    }
+
+                    bodyHtml += `<td class="px-3 py-2 border-r border-b border-slate-200 text-slate-700">${cellVal}</td>`;
+                });
+                
+                bodyHtml += `</tr>`;
+            });
+
+            if (displayRows.length === 0) {
+                bodyHtml = `<tr><td colspan="${activeConfig.headers.length}" class="text-center py-10 text-slate-400">Tidak ada data ditemukan.</td></tr>`;
+            }
+
+            tbody.innerHTML = bodyHtml;
+            counter.innerText = `Total Data: ${totalData} baris`;
+
+            let infoStart = totalData > 0 ? startIndex + 1 : 0;
+            let infoEnd = Math.min(endIndex, totalData);
+            pageInfo.innerText = `Menampilkan ${infoStart} - ${infoEnd} dari ${totalData} data`;
+            pageIndicator.innerText = `Hal ${currentPage} / ${totalPages}`;
+            
+            prevBtn.disabled = (currentPage <= 1);
+            nextBtn.disabled = (currentPage >= totalPages);
+        }
+
+        function exportToExcel() {
+            if (!currentMode || filteredRows.length === 0) {
+                alert("Silakan pilih menu terlebih dahulu atau pastikan ada data yang dapat diexport.");
+                return;
+            }
+
+            let activeConfig = getActiveConfig();
+            if (!activeConfig) return;
+
+            let indices = getEffectiveIndices(activeConfig);
+            let csvContent = "\uFEFF" + activeConfig.headers.join(",") + "\n";
+
+            filteredRows.forEach((row, idx) => {
+                let rowData = [idx + 1];
+                indices.forEach(colIdx => {
+                    let val = row[colIdx] !== undefined ? `"${row[colIdx].replace(/"/g, '""')}"` : '"-"';
+                    rowData.push(val);
+                });
+                csvContent += rowData.join(",") + "\n";
+            });
+
+            let blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            let url = URL.createObjectURL(blob);
+            let a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', activeConfig.filename);
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

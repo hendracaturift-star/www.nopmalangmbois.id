@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOP MALANG - MBOIS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #080d19;
+      --bg-card: rgba(16, 24, 41, 0.86);
+      --bg-input: rgba(11, 18, 33, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --red: #ef4444;
+      --orange: #f97316;
+      --yellow: #eab308;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Hilangkan scrollbar visual, tetapi scrolling dengan mouse/touchpad tetap aktif */
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: none;       /* Firefox */
+      -ms-overflow-style: none;    /* Internet Explorer / Edge lama */
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;     /* Chrome, Edge, Safari */
+      background: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      padding: 10px 12px;
+      line-height: 1.4;
+      overflow-x: hidden;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* BACKGROUND IMAGE LAYER DENGAN GRADASI TEPI HALUS */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url('https://lh3.googleusercontent.com/d/17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      opacity: 0.55;
+      transition: opacity 0.4s ease;
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(180deg, #080d19 0%, rgba(8, 13, 25, 0.35) 18%, rgba(8, 13, 25, 0.35) 82%, #080d19 100%),
+        linear-gradient(90deg, #080d19 0%, rgba(8, 13, 25, 0.25) 20%, rgba(8, 13, 25, 0.25) 80%, #080d19 100%),
+        radial-gradient(circle at center, rgba(8, 13, 25, 0.15) 35%, rgba(8, 13, 25, 0.88) 95%);
+      pointer-events: none;
+    }
+
+    body.mode-active .bg-layer {
+      opacity: 0.32;
+    }
+
+    .dashboard-container {
+      width: 100%;
+      max-width: 100%;
+      min-height: calc(100vh - 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* TOP HEADER */
+    .top-header {
+      width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: linear-gradient(90deg, rgba(153, 27, 27, 0.82) 0%, rgba(69, 10, 10, 0.74) 48%, rgba(16, 24, 41, 0.94) 100%);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(239, 68, 68, 0.45); box-shadow: 0 4px 20px rgba(220, 38, 38, 0.18);
+      border-radius: 10px; padding: 12px 16px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .brand-logo { display: flex; align-items: center; gap: 10px; padding-right: 14px; border-right: 1px solid rgba(248, 113, 113, 0.28); cursor: pointer; }
+    .brand-logo-img {
+      height: 36px; width: auto; max-width: 120px; object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+    }
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: 0.4px; color: #fff; }
+    .brand-sub { font-size: 9px; font-weight: 600; letter-spacing: 1.2px; color: #fecaca; }
+
+    .report-title h1 { font-size: 17px; font-weight: 800; letter-spacing: 0.4px; color: #ffffff; }
+    .report-title p { font-size: 11px; color: #e2e8f0; }
+
+    .file-pills-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .file-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(248, 113, 113, 0.3);
+      padding: 2px 8px; border-radius: 99px; font-size: 9.5px; color: #fde68a;
+    }
+
+    .controls-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .control-box {
+      background: var(--bg-input); border: 1px solid rgba(248, 113, 113, 0.28);
+      border-radius: 7px; padding: 5px 10px; display: flex; flex-direction: column; min-width: 125px;
+    }
+    .control-box.highlight-select {
+      border-color: rgba(59, 130, 246, 0.65);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.22);
+    }
+    .control-label { font-size: 9px; color: #cbd5e1; margin-bottom: 2px; display: flex; align-items: center; gap: 5px; }
+    .live-badge-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #22c55e;
+      box-shadow: 0 0 6px #22c55e; display: inline-block; animation: pulse 1.4s infinite;
+    }
+    .control-value { font-size: 11.5px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    select.control-select {
+      background: transparent; border: none; color: var(--text-primary);
+      font-size: 11.5px; font-weight: 600; font-family: inherit; outline: none; cursor: pointer; width: 100%;
+    }
+    select.control-select option { background: #0f172a; color: #fff; }
+
+    .btn-action {
+      border-radius: 7px; height: 36px; padding: 0 13px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; color: #fff;
+    }
+    .btn-upload-icon {
+      width: 36px; height: 36px; padding: 0; background: linear-gradient(135deg, #16a34a, #15803d);
+      border: 1px solid rgba(74, 222, 128, 0.45); flex-shrink: 0;
+    }
+    .btn-upload-icon:hover:not(:disabled) { background: linear-gradient(135deg, #22c55e, #16a34a); transform: translateY(-1px); }
+    .btn-upload-icon:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(75%);
+      border-color: rgba(148, 163, 184, 0.3);
+      transform: none;
+    }
+    .btn-upload-icon.is-uploading {
+      opacity: 0.75;
+      cursor: wait;
+      filter: none;
+    }
+
+    .btn-refresh { background: linear-gradient(135deg, #2563eb, #1d4ed8); border: 1px solid rgba(96, 165, 250, 0.45); }
+    .btn-refresh:hover { background: linear-gradient(135deg, #3b82f6, #2563eb); transform: translateY(-1px); }
+
+    .spin { animation: spin 0.7s linear infinite; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* DEFAULT VIEW */
+    #viewDefault {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 20px;
+      min-height: 480px;
+    }
+
+    .welcome-hero {
+      max-width: 580px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      animation: fadeInScale 0.45s ease-out;
+    }
+
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .welcome-logo-wrap {
+      width: 140px;
+      height: 140px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .welcome-logo-wrap img {
+      width: 135px;
+      height: 135px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 18px rgba(239, 68, 68, 0.85))
+              drop-shadow(0 0 35px rgba(249, 115, 22, 0.55))
+              drop-shadow(0 6px 20px rgba(0, 0, 0, 0.8));
+      animation: pureLogoGlowPulse 2.5s infinite alternate;
+    }
+
+    @keyframes pureLogoGlowPulse {
+      0% {
+        filter: drop-shadow(0 0 14px rgba(239, 68, 68, 0.7))
+                drop-shadow(0 0 25px rgba(249, 115, 22, 0.4))
+                drop-shadow(0 6px 20px rgba(0, 0, 0, 0.8));
+      }
+      100% {
+        filter: drop-shadow(0 0 24px rgba(248, 113, 113, 0.95))
+                drop-shadow(0 0 45px rgba(249, 115, 22, 0.75))
+                drop-shadow(0 6px 25px rgba(0, 0, 0, 0.9));
+      }
+    }
+
+    .welcome-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .welcome-subtitle {
+      font-size: 14px;
+      font-weight: 500;
+      color: #fde047;
+      max-width: 480px;
+      line-height: 1.5;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+      letter-spacing: 0.3px;
+    }
+
+    /* EMBED VIEW JENIS PEKERJAAN (MAINTENANCE & AZIMUTE) */
+    .job-view {
+      flex: 1;
+      width: 100%;
+      display: none;
+      flex-direction: column;
+    }
+
+    .embed-frame-wrap {
+      width: 100%;
+      flex: 1;
+      min-height: 760px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: rgba(16, 24, 41, 0.65);
+    }
+
+    .embed-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      min-height: 760px;
+      border: none;
+      display: block;
+    }
+
+    .dashboard-footer {
+      width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      padding: 8px 12px; font-size: 11px; color: var(--text-secondary);
+      margin-top: auto;
+      background: rgba(8, 13, 25, 0.72);
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .live-indicator { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 600; }
+    .live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 8px var(--green); animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+  </style>
+</head>
+<body>
+
+<div class="bg-layer"></div>
+<div class="bg-vignette"></div>
+
+<div class="dashboard-container">
+
+  <!-- HEADER -->
+  <header class="top-header">
+    <div class="brand-group">
+      <div class="brand-logo" onclick="resetToDefaultView()" title="Kembali ke Tampilan Awal">
+        <img src="https://lh3.googleusercontent.com/d/1G3dVLl3NVdu51sdr99YQVNap09o6WE_H" alt="Logo NOP Malang" class="brand-logo-img" />
+        <div>
+          <div class="brand-name" id="brandHeaderTitle">NOP MALANG - MBOIS</div>
+          <div class="brand-sub">EAST JAVA REGION</div>
+        </div>
+      </div>
+      <div class="report-title">
+        <h1 id="reportMainTitle">ENOM ACHIEVEMENT MONITORING</h1>
+        <p id="reportSubTitle">Real-time Network Maintenance &amp; Achievement Report</p>
+        <div class="file-pills-wrap" id="filePillsWrap">
+          <span class="file-pill">Menyiapkan data...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <div class="control-box" style="min-width: 175px;">
+        <span class="control-label"><span class="live-badge-dot"></span> Last Update (Live)</span>
+        <span class="control-value" id="lastUpdateText">Loading...</span>
+      </div>
+
+      <div class="control-box">
+        <span class="control-label">Cluster</span>
+        <select class="control-select" id="filterCluster" onchange="onClusterChange(this.value)">
+          <option value="ALL">All</option>
+        </select>
+      </div>
+
+      <div class="control-box highlight-select">
+        <span class="control-label">Jenis Pekerjaan</span>
+        <select class="control-select" id="filterJenisPekerjaan" onchange="switchJenisPekerjaan(this.value)">
+          <option value="" selected>-- Pilih Pekerjaan --</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Azimute">Azimute</option>
+        </select>
+      </div>
+
+      <input type="file" id="fileUploadInput" accept=".csv,.xlsx,.xls" multiple style="display:none" onchange="handleFileUpload(event)" />
+      <button class="btn-action btn-upload-icon" id="btnUpload" disabled title="Pilih Jenis Pekerjaan terlebih dahulu untuk mengaktifkan Upload" aria-label="Upload Data" onclick="triggerFileUpload()">
+        <svg id="uploadIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </button>
+
+      <button class="btn-action btn-refresh" onclick="loadFromDrive(true)">
+        <svg id="refreshIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW DEFAULT -->
+  <section id="viewDefault">
+    <div class="welcome-hero">
+      <div class="welcome-logo-wrap">
+        <img src="https://lh3.googleusercontent.com/d/1G3dVLl3NVdu51sdr99YQVNap09o6WE_H" alt="Logo NOP Malang" />
+      </div>
+      <div>
+        <div class="welcome-title">NOP MALANG - MBOIS</div>
+        <p class="welcome-subtitle">"Jaringan Andal, Kerja Tuntas, Pantang Mundur — Salam Satu Jiwa untuk Negeri!"</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW MAINTENANCE (TAMPIL DI BAWAH HEADER) -->
+  <section id="viewMaintenance" class="job-view">
+    <div class="embed-frame-wrap">
+      <iframe id="maintenanceFrame" title="Maintenance Achievement Monitoring" loading="lazy" onload="syncClusterToFrames()"></iframe>
+    </div>
+  </section>
+
+  <!-- VIEW AZIMUTE (TAMPIL DI BAWAH HEADER) -->
+  <section id="viewAzimute" class="job-view">
+    <div class="embed-frame-wrap">
+      <iframe id="azimuteFrame" title="Live Azimuth Monitoring" loading="lazy" onload="syncClusterToFrames()"></iframe>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="dashboard-footer">
+    <div><strong>NOP MALANG - MBOIS</strong> | Better Connectivity for a Greater Indonesia</div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="live-indicator"><span class="live-dot"></span> Live Data</span>
+      <span><strong>Telkom Indonesia</strong> <em style="font-size:10px; color:#94a3b8;">the world in your hand</em></span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxXJF8-Uw33JcFixj1x5bj63hAprpbCQYT2aFsag80bIs6b-VDQUT0Qos_eRTtLlPIt/exec';
+  const MAINTENANCE_PAGE_URL = 'https://hendracaturift-star.github.io/PAGE-ACHIEVEMENT/Maintenance_Mounthly.html';
+  const AZIMUTE_PAGE_URL = 'https://hendracaturift-star.github.io/PAGE-ACHIEVEMENT/AZIMUTE.html';
+  const CACHE_KEY = 'enom_malang_dashboard_json_cache_v3';
+  const CLUSTER_STATE_KEY = 'enom_malang_selected_cluster';
+
+  // Konfigurasi Folder ID Google Drive tujuan upload berdasarkan Jenis Pekerjaan
+  const UPLOAD_FOLDER_MAP = {
+    Maintenance: '1edUPnPRuDyrZ9RWYEjmzyS6sMhDMEWHT', // Folder DATA MAINTENANCE
+    Azimute: '' // Isi dengan Folder ID Google Drive tujuan untuk Azimute
+  };
+
+  let hasCachedData = false;
+  let activeCluster = 'ALL';
+  let siteClusterMap = {};
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normalizeClusterVal(val) {
+    const clean = String(val ?? 'ALL').trim().toUpperCase().replace(/\s+/g, ' ');
+    if (!clean || clean === 'ALL' || clean === 'SEMUA' || clean === 'SEMUA CLUSTER') {
+      return 'ALL';
+    }
+    return clean;
+  }
+
+  function buildSiteClusterMap(data) {
+    const map = {};
+    if (data && data.dapotMap && typeof data.dapotMap === 'object') {
+      Object.keys(data.dapotMap).forEach((siteId) => {
+        const cl = normalizeClusterVal(data.dapotMap[siteId]);
+        if (siteId && cl !== 'ALL') map[String(siteId).trim().toUpperCase()] = cl;
+      });
+    }
+    ((data && data.records) || []).forEach((r) => {
+      const sid = String(r.siteId || '').trim().toUpperCase();
+      const cl = normalizeClusterVal(r.cluster);
+      if (sid && cl !== 'ALL' && !map[sid]) map[sid] = cl;
+    });
+    return map;
+  }
+
+  function loadSavedCluster() {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get('cluster');
+      if (fromUrl) return normalizeClusterVal(fromUrl);
+    } catch (e) {}
+    try {
+      const fromStorage = localStorage.getItem(CLUSTER_STATE_KEY);
+      if (fromStorage) return normalizeClusterVal(fromStorage);
+    } catch (e) {}
+    return 'ALL';
+  }
+
+  function saveActiveCluster(val) {
+    activeCluster = normalizeClusterVal(val);
+    try {
+      localStorage.setItem(CLUSTER_STATE_KEY, activeCluster);
+    } catch (e) {}
+  }
+
+  function buildJobUrl(baseUrl, extraParams = {}) {
+    let url;
+    try {
+      url = new URL(baseUrl);
+    } catch (e) {
+      url = new URL(baseUrl, window.location.href);
+    }
+    if (activeCluster && activeCluster !== 'ALL') {
+      url.searchParams.set('cluster', activeCluster);
+    } else {
+      url.searchParams.delete('cluster');
+    }
+    Object.keys(extraParams).forEach((k) => {
+      const v = extraParams[k];
+      if (v === null || v === undefined || v === '') {
+        url.searchParams.delete(k);
+      } else {
+        url.searchParams.set(k, String(v));
+      }
+    });
+    return url.toString();
+  }
+
+  function sendClusterToWindow(targetWin) {
+    if (!targetWin || typeof targetWin.postMessage !== 'function') return;
+    targetWin.postMessage(
+      { type: 'SET_CLUSTER', cluster: activeCluster, siteClusterMap },
+      '*'
+    );
+  }
+
+  function syncClusterToFrames() {
+    document.querySelectorAll('iframe').forEach((frame) => {
+      if (!frame.getAttribute('src')) return;
+      try {
+        sendClusterToWindow(frame.contentWindow);
+      } catch (e) {}
+    });
+  }
+
+  function onClusterChange(val) {
+    saveActiveCluster(val);
+    syncClusterToFrames();
+  }
+
+  // Handshake: terima permintaan Cluster aktif & perpindahan Jenis Pekerjaan dari iframe
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    const type = String(data.type || '').toUpperCase();
+
+    if (type === 'REQUEST_CLUSTER') {
+      sendClusterToWindow(event.source);
+      return;
+    }
+
+    if (type === 'SWITCH_JOB' && data.job) {
+      const sel = document.getElementById('filterJenisPekerjaan');
+      if (sel && Array.from(sel.options).some((opt) => opt.value === data.job)) {
+        sel.value = data.job;
+        switchJenisPekerjaan(data.job);
+      }
+    }
+  });
+
+  function updateLiveClock() {
+    const now = new Date();
+    const datePart = now.toLocaleDateString('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    const timePart = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    document.getElementById('lastUpdateText').textContent = `${datePart} | ${timePart} WIB`;
+  }
+  setInterval(updateLiveClock, 1000);
+  updateLiveClock();
+
+  function updateUploadButtonState(selectedJob) {
+    const btnUpload = document.getElementById('btnUpload');
+    if (!btnUpload) return;
+
+    if (!selectedJob) {
+      btnUpload.disabled = true;
+      btnUpload.title = 'Pilih Jenis Pekerjaan terlebih dahulu untuk mengaktifkan Upload';
+    } else {
+      btnUpload.disabled = false;
+      btnUpload.title = `Upload File ke Folder ${selectedJob} (.csv / .xlsx)`;
+    }
+  }
+
+  function triggerFileUpload() {
+    const selectedJob = document.getElementById('filterJenisPekerjaan').value;
+    if (!selectedJob) {
+      alert('Silakan pilih Jenis Pekerjaan terlebih dahulu sebelum mengunggah file.');
+      return;
+    }
+    document.getElementById('fileUploadInput').click();
+  }
+
+  function resetToDefaultView() {
+    const selectEl = document.getElementById('filterJenisPekerjaan');
+    selectEl.value = '';
+    switchJenisPekerjaan('');
+  }
+
+  function reloadJobFrame(frameId, baseUrl, cacheBust = false) {
+    const frame = document.getElementById(frameId);
+    if (!frame) return;
+    const extra = cacheBust ? { _t: Date.now() } : {};
+    frame.src = buildJobUrl(baseUrl, extra);
+  }
+
+  function switchJenisPekerjaan(val) {
+    const defaultView = document.getElementById('viewDefault');
+    const maintenanceView = document.getElementById('viewMaintenance');
+    const azimuteView = document.getElementById('viewAzimute');
+    const maintenanceFrame = document.getElementById('maintenanceFrame');
+    const azimuteFrame = document.getElementById('azimuteFrame');
+    const mainTitle = document.getElementById('reportMainTitle');
+    const subTitle = document.getElementById('reportSubTitle');
+
+    updateUploadButtonState(val);
+
+    if (!val) {
+      document.body.classList.remove('mode-active');
+      defaultView.style.display = 'flex';
+      maintenanceView.style.display = 'none';
+      azimuteView.style.display = 'none';
+      mainTitle.textContent = 'ENOM ACHIEVEMENT MONITORING';
+      subTitle.textContent = 'Real-time Network Maintenance & Achievement Report';
+      return;
+    }
+
+    document.body.classList.add('mode-active');
+    defaultView.style.display = 'none';
+
+    if (val === 'Maintenance') {
+      maintenanceView.style.display = 'flex';
+      azimuteView.style.display = 'none';
+      mainTitle.textContent = 'ENOM ACHIEVEMENT MONITORING';
+      subTitle.textContent = 'Real-time Network Maintenance & Achievement Report';
+      if (!maintenanceFrame.getAttribute('src')) {
+        reloadJobFrame('maintenanceFrame', MAINTENANCE_PAGE_URL, false);
+      } else {
+        syncClusterToFrames();
+      }
+      return;
+    }
+
+    if (val === 'Azimute') {
+      maintenanceView.style.display = 'none';
+      azimuteView.style.display = 'flex';
+      mainTitle.textContent = 'LIVE AZIMUTH MONITORING';
+      subTitle.textContent = 'Real-time Azimuth & Sector Monitoring Report';
+      if (!azimuteFrame.getAttribute('src')) {
+        reloadJobFrame('azimuteFrame', AZIMUTE_PAGE_URL, false);
+      } else {
+        syncClusterToFrames();
+      }
+    }
+  }
+
+  window.addEventListener('pageshow', () => {
+    const selectEl = document.getElementById('filterJenisPekerjaan');
+    if (selectEl) updateUploadButtonState(selectEl.value);
+  });
+
+  function populateClusterDropdown(clusters, records) {
+    const select = document.getElementById('filterCluster');
+    const uniqueClusters = (clusters && clusters.length > 0)
+      ? clusters
+      : Array.from(new Set((records || []).map(r => r.cluster).filter(Boolean))).sort();
+
+    select.innerHTML =
+      '<option value="ALL">All</option>' +
+      uniqueClusters.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+    if (uniqueClusters.length === 0) {
+      select.value = 'ALL';
+      return;
+    }
+
+    const matched = uniqueClusters.find(c => normalizeClusterVal(c) === activeCluster);
+    if (activeCluster !== 'ALL' && matched) {
+      select.value = matched;
+      activeCluster = normalizeClusterVal(matched);
+    } else {
+      select.value = 'ALL';
+      saveActiveCluster('ALL');
+    }
+
+    syncClusterToFrames();
+  }
+
+  function applyDashboardPayload(data, isFromCache) {
+    hasCachedData = true;
+    const files = data.files || {};
+    const pills = [];
+    if (files.pmSite && files.pmSite.name) pills.push(`<span class="file-pill">PM Site: ${escapeHtml(files.pmSite.name)}</span>`);
+    if (files.pmGenset && files.pmGenset.name) pills.push(`<span class="file-pill">PM Genset: ${escapeHtml(files.pmGenset.name)}</span>`);
+    if (files.bbm && files.bbm.name) pills.push(`<span class="file-pill">BBM: ${escapeHtml(files.bbm.name)}</span>`);
+    pills.push(`<span class="file-pill">${escapeHtml(data.readyText || 'JSON Data Ready')}</span>`);
+    if (isFromCache) pills.push(`<span class="file-pill" id="syncBadge">Menyinkronkan...</span>`);
+    document.getElementById('filePillsWrap').innerHTML = pills.join('');
+
+    siteClusterMap = buildSiteClusterMap(data);
+    populateClusterDropdown(data.clusters, data.records);
+    try { syncAchievementToBagong_(data, Boolean(isFromCache), false); } catch (_) {}
+  }
+
+    const BAGONG_GAS_PROXY_URL = "https://script.google.com/macros/s/AKfycbxQ9o1Zu-owAXoBePTelmxjl8Wq4JkTVuDxf1gOhLzTanetO9cFX_R3U9LqJXISDlah/exec";
+  let _bagongAchLastSyncAt = 0, _bagongAchLastSig = "";
+  function _achTop_(obj, max = 12) {
+    return Object.fromEntries(Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, max));
+  }
+  function _achNum_(v) {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    if (typeof v !== "string") return null;
+    const s = v.trim().replace(/%/g, "").replace(/\s+/g, "");
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    if (/^-?\d+,\d{1,2}$/.test(s)) return Number(s.replace(",", "."));
+    return null;
+  }
+  function syncAchievementToBagong_(data, isFromCache = false, force = false) {
+    if (!BAGONG_GAS_PROXY_URL || !data || typeof data !== "object") return;
+    const records = Array.isArray(data.records) ? data.records : [];
+    const scan = records.slice(0, 5000);
+    const clusters = Array.isArray(data.clusters) ? data.clusters.slice(0, 30) : [];
+    const files = {};
+    Object.keys(data.files || {}).slice(0, 10).forEach(k => {
+      const f = data.files[k];
+      if (f && typeof f === "object" && f.name) files[k] = { name: String(f.name).slice(0, 120), updated: String(f.updated || f.lastUpdated || f.modifiedTime || "").slice(0, 60) };
+    });
+    const clCnt = {}, keySet = new Set();
+    scan.forEach((r, i) => {
+      if (!r || typeof r !== "object") return;
+      const cl = String(r.cluster || "UNKNOWN").trim() || "UNKNOWN";
+      clCnt[cl] = (clCnt[cl] || 0) + 1;
+      if (i < 20) Object.keys(r).forEach(k => keySet.add(k));
+    });
+    const rKeys = Array.from(keySet).slice(0, 30);
+    const catRe = /status|state|jenis|type|kategori|category|sheet|source|sumber|job|pekerjaan|hasil|result|kondisi|ket|month|bulan|week|minggu|vendor|pic|tim|team|pm|bbm/i;
+    const numRe = /total|target|plan|actual|realisasi|done|open|close|ach|persen|pct|percent|liter|bbm|volume|qty|count|jumlah|durasi|hour|jam|nilai|score/i;
+    const fieldCounts = {};
+    let statusKey = "";
+    for (const k of rKeys.filter(k => !/^(cluster|siteId|siteName)$/.test(k) && catRe.test(k)).slice(0, 12)) {
+      if (Object.keys(fieldCounts).length >= 8) break;
+      const map = {};
+      for (const r of scan) {
+        const v = r && r[k] != null ? String(r[k]).trim().slice(0, 50) : "";
+        if (v && v !== "-") map[v] = (map[v] || 0) + 1;
+      }
+      const u = Object.keys(map).length;
+      if (u >= 1 && u <= 30) {
+        fieldCounts[k] = _achTop_(map, 12);
+        if (!statusKey && /status|state|hasil|result/i.test(k) && u <= 10) statusKey = k;
+      }
+    }
+    const byCluster = _achTop_(clCnt, 20), byClusterStatus = {};
+    if (statusKey) {
+      Object.keys(byCluster).slice(0, 15).forEach(cl => { byClusterStatus[cl] = {}; });
+      for (const r of scan) {
+        const cl = String((r && r.cluster) || "UNKNOWN").trim() || "UNKNOWN";
+        if (!byClusterStatus[cl]) continue;
+        const sv = String(r && r[statusKey] != null ? r[statusKey] : "").trim().slice(0, 40) || "EMPTY";
+        byClusterStatus[cl][sv] = (byClusterStatus[cl][sv] || 0) + 1;
+      }
+    }
+    const numericStats = {};
+    for (const k of rKeys.filter(k => k !== "siteId" && numRe.test(k)).slice(0, 10)) {
+      let cnt = 0, sum = 0;
+      for (const r of scan) { const n = r ? _achNum_(r[k]) : null; if (n !== null) { cnt++; sum += n; } }
+      if (cnt > 0) numericStats[k] = { count: cnt, sum: Math.round(sum * 100) / 100, avg: Math.round((sum / cnt) * 100) / 100 };
+    }
+    const sample = records.slice(0, 3).map(r => {
+      const o = {};
+      if (r && typeof r === "object") Object.keys(r).slice(0, 15).forEach(k => { o[k] = typeof r[k] === "string" ? r[k].slice(0, 50) : r[k]; });
+      return o;
+    });
+    const payloadData = {
+      source: "ACHIEVEMENT", synced_at: new Date().toLocaleString("id-ID"), is_from_cache: Boolean(isFromCache),
+      ready_text: String(data.readyText || "").slice(0, 120),
+      active_cluster: typeof activeCluster !== "undefined" ? String(activeCluster || "ALL") : "ALL",
+      total_clusters: clusters.length || Object.keys(clCnt).length, clusters,
+      total_records: records.length,
+      dapot_map_count: data.dapotMap && typeof data.dapotMap === "object" ? Object.keys(data.dapotMap).length : 0,
+      files, record_keys: rKeys, by_cluster: byCluster, field_counts: fieldCounts,
+      status_field: statusKey, by_cluster_status: byClusterStatus, numeric_stats: numericStats, sample_records: sample
+    };
+    const sig = JSON.stringify({ n: records.length, r: payloadData.ready_text, f: files, c: clusters.length, cache: Boolean(isFromCache) });
+    const now = Date.now();
+    if (!force && ((sig === _bagongAchLastSig && now - _bagongAchLastSyncAt < 60000) || (isFromCache && _bagongAchLastSig && now - _bagongAchLastSyncAt < 60000))) return;
+    _bagongAchLastSig = sig; _bagongAchLastSyncAt = now;
+    fetch(BAGONG_GAS_PROXY_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "set_context", page_key: "kpi", page_label: "ACHIEVEMENT / KPI", data: payloadData }),
+      redirect: "follow"
+    }).catch(() => {});
+  }
+
+  function hydrateFromCache() {
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.records) {
+        applyDashboardPayload(parsed, true);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  async function loadFromDrive(isManualRefresh = false) {
+    const icon = document.getElementById('refreshIcon');
+    icon.classList.add('spin');
+
+    // Reload iframe Azimute segera saat Refresh manual (tidak perlu menunggu fetch Maintenance)
+    if (isManualRefresh) {
+      const azimuteFrame = document.getElementById('azimuteFrame');
+      if (azimuteFrame && azimuteFrame.getAttribute('src')) {
+        reloadJobFrame('azimuteFrame', AZIMUTE_PAGE_URL, true);
+      }
+    }
+
+    if (!isManualRefresh && hasCachedData) {
+      const wrap = document.getElementById('filePillsWrap');
+      if (!wrap.innerHTML.includes('Sinkronisasi') && !document.getElementById('syncBadge')) {
+        wrap.insertAdjacentHTML('beforeend', `<span class="file-pill" id="syncBadge">Menyinkronkan...</span>`);
+      }
+    }
+
+    try {
+      const fetchUrl = isManualRefresh ? `${APPS_SCRIPT_URL}?refresh=1` : APPS_SCRIPT_URL;
+      const res = await fetch(fetchUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+
+      if (result.status === 'success' && result.data) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(result.data)); } catch (e) {}
+        applyDashboardPayload(result.data, false);
+
+        // Reload iframe Maintenance SETELAH cache server Apps Script selesai diperbarui,
+        // dengan tetap membawa parameter ?cluster= aktif.
+        if (isManualRefresh) {
+          const maintenanceFrame = document.getElementById('maintenanceFrame');
+          if (maintenanceFrame && maintenanceFrame.getAttribute('src')) {
+            reloadJobFrame('maintenanceFrame', MAINTENANCE_PAGE_URL, true);
+          }
+        }
+      } else if (!hasCachedData) {
+        document.getElementById('filePillsWrap').innerHTML = `<span class="file-pill">Info: ${escapeHtml(result.message || 'Gagal memuat file')}</span>`;
+      }
+    } catch (err) {
+      if (!hasCachedData) {
+        document.getElementById('filePillsWrap').innerHTML = `<span class="file-pill">Error koneksi ke Google Drive</span>`;
+      }
+    } finally {
+      icon.classList.remove('spin');
+      const syncBadge = document.getElementById('syncBadge');
+      if (syncBadge) syncBadge.remove();
+    }
+  }
+
+  async function handleFileUpload(event) {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    const selectedJob = document.getElementById('filterJenisPekerjaan').value;
+    if (!selectedJob) {
+      alert('Silakan pilih Jenis Pekerjaan terlebih dahulu.');
+      event.target.value = '';
+      return;
+    }
+
+    const targetFolderId = UPLOAD_FOLDER_MAP[selectedJob] || '';
+    const btnUpload = document.getElementById('btnUpload');
+    const uploadIcon = document.getElementById('uploadIcon');
+
+    btnUpload.disabled = true;
+    btnUpload.classList.add('is-uploading');
+    uploadIcon.classList.add('spin');
+    document.getElementById('filePillsWrap').innerHTML = `<span class="file-pill">Mengunggah ${files.length} file ke folder ${escapeHtml(selectedJob)}...</span>`;
+
+    try {
+      const filePromises = Array.from(files).map(file => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            resolve({ filename: file.name, mimeType: file.type || 'text/csv', base64: e.target.result.split(',')[1] });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      });
+
+      const encodedFiles = await Promise.all(filePromises);
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          jenisPekerjaan: selectedJob,
+          folderId: targetFolderId,
+          files: encodedFiles
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+
+      if (result.status === 'success') {
+        if (selectedJob === 'Maintenance' && result.data) {
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(result.data)); } catch (e) {}
+          applyDashboardPayload(result.data, false);
+          const maintenanceFrame = document.getElementById('maintenanceFrame');
+          if (maintenanceFrame && maintenanceFrame.getAttribute('src')) {
+            reloadJobFrame('maintenanceFrame', MAINTENANCE_PAGE_URL, true);
+          }
+        } else {
+          document.getElementById('filePillsWrap').innerHTML = `<span class="file-pill">Berhasil upload ${files.length} file ke folder ${escapeHtml(selectedJob)}</span>`;
+          if (selectedJob === 'Azimute') {
+            const azimuteFrame = document.getElementById('azimuteFrame');
+            if (azimuteFrame && azimuteFrame.getAttribute('src')) {
+              reloadJobFrame('azimuteFrame', AZIMUTE_PAGE_URL, true);
+            }
+          }
+        }
+      } else {
+        alert('Upload gagal: ' + result.message);
+      }
+    } catch (err) {
+      alert('Terjadi kendala saat upload ke Drive: ' + err.message);
+    } finally {
+      btnUpload.classList.remove('is-uploading');
+      uploadIcon.classList.remove('spin');
+      updateUploadButtonState(document.getElementById('filterJenisPekerjaan').value);
+      event.target.value = '';
+    }
+  }
+
+  activeCluster = loadSavedCluster();
+  updateUploadButtonState(document.getElementById('filterJenisPekerjaan').value);
+  hydrateFromCache();
+  loadFromDrive(false);
+</script>
+</body>
+</html>
