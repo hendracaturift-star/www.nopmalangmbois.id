@@ -1753,9 +1753,11 @@
     });
 
     // ==========================================
-    // PATCH v5: ROOT CAUSE HANYA SITE YANG STATUSNYA DOWN + FALLBACK POWER
+    // PATCH v6: ROOT CAUSE DOWN-ONLY (SPESIAL CASE -> KATEGORI, NAMA TEAM / KOSONG -> POWER)
     // ==========================================
-    function extractSiteKeysForMatch(raw) {
+    var spesialCaseRowsCache = window.spesialCaseRowsCache || [];
+
+    function extractSiteKeysV6(raw) {
       const s = String(raw || "").trim().toUpperCase();
       if (!s) return [];
       const keys = new Set([s]);
@@ -1770,103 +1772,170 @@
       return Array.from(keys);
     }
 
-    function buildRootCauseDownOnly(scRows, downSites, kabFilter = "ALL") {
+    function isKnownTeamNameStatus(statusText, teamText) {
+      const st = String(statusText || "").trim().toUpperCase();
+      const tm = String(teamText || "").trim().toUpperCase();
+      if (!st) return true; // status kosong -> masuk POWER
+      if (st === "-" || st === "NULL" || st === "NA" || st === "N/A") return true;
+
+      // Status operasional non-kategori khusus
+      if (
+        st.includes("ONSITE") ||
+        st.includes("PERJALANAN") ||
+        st.includes("OTW") ||
+        st.includes("IDLE") ||
+        st.includes("TELKOM") ||
+        st.includes("BACKUP")
+      ) {
+        return true;
+      }
+
+      // Jika status sama persis dengan nama PIC/TEAM
+      if (tm && (st === tm || tm.includes(st) || st.includes(tm))) {
+        return true;
+      }
+      return false;
+    }
+
+    function buildRootCauseDownExactLogic(scRows, downSites, kabFilter = "ALL") {
       const isAll = !kabFilter || kabFilter === "ALL";
       const targetKab = String(kabFilter || "").trim().toUpperCase();
       const downList = Array.isArray(downSites) ? downSites : [];
 
-      // Kumpulkan kunci site yang benar-benar sedang DOWN
-      const downKeyToIndices = new Map();
-      downList.forEach((site, idx) => {
-        const keys = [
-          ...extractSiteKeysForMatch(site.siteId),
-          ...extractSiteKeysForMatch(site.siteCode)
-        ];
-        keys.forEach(k => {
-          if (!downKeyToIndices.has(k)) downKeyToIndices.set(k, new Set());
-          downKeyToIndices.get(k).add(idx);
+      // Map kunci site di "Spesial case" -> Kategori
+      const specialCategoryByKey = new Map();
+      (Array.isArray(scRows) ? scRows : []).forEach((r) => {
+        if (!r || typeof r !== "object") return;
+        const kab = String(r["Kabupaten"] ?? r["kabupaten"] ?? r["KABUPATEN"] ?? "").trim().toUpperCase();
+        if (!isAll && kab && kab !== targetKab) return;
+
+        const rawCat =
+          r["Kategori"] ?? r["kategori"] ?? r["KATEGORI"] ??
+          r["Root Cause"] ?? r["root_cause"] ?? r["Case"] ?? r["case"] ?? "";
+        const kategori = String(rawCat || "").trim();
+        if (!kategori || kategori === "-") return;
+
+        const siteRaw =
+          r["SITE ID"] ?? r["Site ID"] ?? r["site_id"] ?? r["Siteid"] ?? r["SiteID"] ?? "";
+        extractSiteKeysV6(siteRaw).forEach((k) => {
+          if (!specialCategoryByKey.has(k)) specialCategoryByKey.set(k, kategori);
         });
       });
 
-      const matchedDownIndices = new Set();
       const counts = new Map();
-
       const addCount = (label, n = 1) => {
-        const clean = String(label || "").trim();
-        if (!clean || clean === "-") return;
+        const clean = String(label || "").trim() || "POWER";
         const key = clean.toUpperCase();
         const prev = counts.get(key) || { label: clean, count: 0 };
         prev.count += n;
         counts.set(key, prev);
       };
 
-      // Hanya hitung baris Spesial case yang SITE ID-nya ada di daftar DOWN
-      (Array.isArray(scRows) ? scRows : []).forEach(r => {
-        if (!r || typeof r !== "object") return;
+      // Hanya proses site yang benar-benar DOWN
+      downList.forEach((site) => {
+        const keys = [
+          ...extractSiteKeysV6(site.siteId),
+          ...extractSiteKeysV6(site.siteCode)
+        ];
 
-        const kab = String(r["Kabupaten"] ?? r["kabupaten"] ?? r["KABUPATEN"] ?? "").trim().toUpperCase();
-        if (!isAll && kab && kab !== targetKab) return;
+        let matchedKategori = "";
+        for (const k of keys) {
+          if (specialCategoryByKey.has(k)) {
+            matchedKategori = specialCategoryByKey.get(k);
+            break;
+          }
+        }
 
-        const siteRaw =
-          r["SITE ID"] ?? r["Site ID"] ?? r["site_id"] ?? r["Siteid"] ?? r["SiteID"] ?? "";
-        const scKeys = extractSiteKeysForMatch(siteRaw);
+        if (matchedKategori) {
+          addCount(matchedKategori, 1);
+          return;
+        }
 
-        const hitIndices = new Set();
-        scKeys.forEach(k => {
-          const found = downKeyToIndices.get(k);
-          if (found) found.forEach(i => hitIndices.add(i));
-        });
-
-        if (hitIndices.size === 0) return; // Bukan site DOWN -> abaikan
-
-        hitIndices.forEach(i => matchedDownIndices.add(i));
-
-        const rawCat =
-          r["Kategori"] ?? r["kategori"] ?? r["KATEGORI"] ??
-          r["Root Cause"] ?? r["root_cause"] ?? r["Case"] ?? r["case"] ?? "";
-        const label = String(rawCat || "").trim() || "SPESIAL CASE";
-        addCount(label, hitIndices.size);
+        // Tidak ada di Spesial case: cek status (kosong atau nama team -> POWER)
+        const statusVal = site.statusCol || site.picStatus || site.statusText || "";
+        if (isKnownTeamNameStatus(statusVal, site.team) || statusVal.toUpperCase() === "DOWN") {
+          addCount("POWER", 1);
+        } else {
+          addCount("POWER", 1);
+        }
       });
-
-      // Site DOWN yang tidak masuk di Spesial case -> masuk ke POWER
-      const unmatchedDown = Math.max(0, downList.length - matchedDownIndices.size);
-      if (unmatchedDown > 0) {
-        addCount("POWER", unmatchedDown);
-      }
 
       return Array.from(counts.values()).sort((a, b) => b.count - a.count);
     }
 
-    const _origApplyFiltersV5 = window.applyFilters;
+    const _origLoadLiveDashboardDataV6 = window.loadLiveDashboardData;
+    window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
+      const sb = typeof getSb === "function" ? getSb() : window.sbClient;
+      if (sb && typeof SB_TABLES !== "undefined" && SB_TABLES.SPESIAL_CASE) {
+        try {
+          const { data, error } = await sb.from(SB_TABLES.SPESIAL_CASE).select("*");
+          if (!error && Array.isArray(data)) {
+            spesialCaseRowsCache = data;
+            window.spesialCaseRowsCache = data;
+          }
+        } catch (e) {
+          console.warn("[PATCH_V6] Gagal load Spesial case:", e);
+        }
+      }
+
+      if (typeof _origLoadLiveDashboardDataV6 === "function") {
+        await _origLoadLiveDashboardDataV6(forceDapotRefresh);
+      }
+      if (typeof window.applyFilters === "function") {
+        window.applyFilters();
+      }
+    };
+
+    const _origApplyFiltersV6 = window.applyFilters;
     window.applyFilters = function () {
-      if (typeof _origApplyFiltersV5 === "function") _origApplyFiltersV5();
+      if (typeof _origApplyFiltersV6 === "function") {
+        _origApplyFiltersV6();
+      }
 
       const kabFilter = document.getElementById("filterKab")?.value || "ALL";
-      const fDapot = dapotSitesList.filter(s => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase());
-      const fAlarms = allAlarmRecords.filter(s => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase());
-      const downSites = fAlarms.filter(s => s.isDown);
-      const dispDown = (kabFilter === "ALL" && sheetKpiSummary.hasSiteDown)
-        ? sheetKpiSummary.siteDown
-        : downSites.length;
+      const fDapot = (typeof dapotSitesList !== "undefined" ? dapotSitesList : []).filter(
+        (s) => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase()
+      );
+      const fAlarms = (typeof allAlarmRecords !== "undefined" ? allAlarmRecords : []).filter(
+        (s) => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase()
+      );
+      const downSites = fAlarms.filter((s) => Boolean(s.isDown));
+      const dispDown =
+        kabFilter === "ALL" && typeof sheetKpiSummary !== "undefined" && sheetKpiSummary.hasSiteDown
+          ? sheetKpiSummary.siteDown
+          : downSites.length;
       const totalSites = Math.max(fDapot.length, dispDown);
-      const pct = (n) => totalSites > 0 ? `${((n / totalSites) * 100).toFixed(1)}%` : "0%";
+      const pct = (n) => (totalSites > 0 ? `${((n / totalSites) * 100).toFixed(1)}%` : "0%");
 
-      const rcItems = buildRootCauseDownOnly(spesialCaseRowsCache, downSites, kabFilter);
+      const rcItems = buildRootCauseDownExactLogic(spesialCaseRowsCache, downSites, kabFilter);
       const rcTotal = rcItems.reduce((a, b) => a + b.count, 0);
       const palette = ["#f97316", "#ef4444", "#eab308", "#38bdf8", "#c084fc", "#14b8a6"];
 
-      document.getElementById("donutRootTotal").textContent = rcTotal;
-      document.getElementById("rootCauseLegendList").innerHTML = rcItems.length === 0
-        ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>0 (0%)</strong></div>`
-        : rcItems.map((it, i) => `<div class="legend-item"><span><i class="dot" style="background:${palette[i % palette.length]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`).join("");
+      const donutTotalEl = document.getElementById("donutRootTotal");
+      const legendEl = document.getElementById("rootCauseLegendList");
+      if (donutTotalEl) donutTotalEl.textContent = rcTotal;
+      if (legendEl) {
+        legendEl.innerHTML =
+          rcItems.length === 0
+            ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>0 (0%)</strong></div>`
+            : rcItems
+                .map(
+                  (it, i) =>
+                    `<div class="legend-item"><span><i class="dot" style="background:${palette[i % palette.length]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`
+                )
+                .join("");
+      }
 
-      if (rootCauseChart) {
+      if (typeof rootCauseChart !== "undefined" && rootCauseChart) {
         const upCount = Math.max(0, totalSites - rcTotal);
-        rootCauseChart.realCounts = [upCount, ...rcItems.map(x => x.count)];
+        rootCauseChart.realCounts = [upCount, ...rcItems.map((x) => x.count)];
         rootCauseChart.totalSitesRef = totalSites;
-        rootCauseChart.data.labels = ["Site UP", ...rcItems.map(x => x.label)];
-        rootCauseChart.data.datasets[0].backgroundColor = ["#10b981", ...rcItems.map((_, i) => palette[i % palette.length])];
-        rootCauseChart.data.datasets[0].data = [Math.max(1, upCount), ...rcItems.map(x => x.count)];
+        rootCauseChart.data.labels = ["Site UP", ...rcItems.map((x) => x.label)];
+        rootCauseChart.data.datasets[0].backgroundColor = [
+          "#10b981",
+          ...rcItems.map((_, i) => palette[i % palette.length])
+        ];
+        rootCauseChart.data.datasets[0].data = [Math.max(1, upCount), ...rcItems.map((x) => x.count)];
         rootCauseChart.update("none");
       }
     };
