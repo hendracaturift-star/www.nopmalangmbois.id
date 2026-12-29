@@ -1939,6 +1939,106 @@
         rootCauseChart.update("none");
       }
     };
+    // ==========================================
+    // PATCH v7: FIX CARD JUMLAH TEAM (OTW, ONSITE, IDLE, TELKOM)
+    // ==========================================
+    function normalizeTeamBucketV7(rawStatus, rawPic, rawTeam) {
+      const s = String(rawStatus || "").trim().toUpperCase();
+      const p = String(rawPic || "").trim().toUpperCase();
+      const t = String(rawTeam || "").trim().toUpperCase();
+      if (s.includes("TELKOM") || p.includes("TELKOM") || t.includes("TELKOM")) return "TELKOM";
+      if (s.includes("ONSITE") || s.includes("BACKUP")) return "ONSITE";
+      if (s.includes("PERJALANAN") || s.includes("OTW") || s.includes("ON THE WAY")) return "OTW";
+      return "OTHER";
+    }
+
+    async function syncTeamCardFromSupabaseV7() {
+      const sb = typeof getSb === "function" ? getSb() : window.sbClient;
+      if (!sb || typeof SB_TABLES === "undefined" || !SB_TABLES.UPDATE_TEAM) return;
+
+      try {
+        const { data, error } = await sb.from(SB_TABLES.UPDATE_TEAM).select("*");
+        if (error || !Array.isArray(data) || data.length === 0) return;
+
+        const clusterSet = new Set();
+        const teamSet = new Set();
+        let onsite = 0, otw = 0, telkom = 0, explicitTotal = 0;
+
+        data.forEach((r) => {
+          if (!r || typeof r !== "object") return;
+          const team = String(r["TEAM"] ?? r["team"] ?? "").trim();
+          const pic = String(r["PIC"] ?? r["pic"] ?? "").trim();
+          const status = String(r["Status"] ?? r["status"] ?? "").trim();
+          const cluster = String(r["CLUSTER"] ?? r["cluster"] ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+          const siteId = String(r["Site ID"] ?? r["site_id"] ?? "").trim();
+
+          if (cluster === "TOTAL TEAM" || team.toUpperCase() === "TOTAL TEAM") {
+            const n = parseInt(String(siteId || status || "0").replace(/\D/g, ""), 10);
+            if (!isNaN(n) && n > explicitTotal) explicitTotal = n;
+            return;
+          }
+
+          if (!team && !pic && !status && !cluster && !siteId) return;
+
+          if (cluster && !/(^|[^A-Z0-9])MS([^A-Z0-9]|$)/.test(cluster)) {
+            clusterSet.add(cluster);
+          } else if (team) {
+            teamSet.add(team.toUpperCase());
+          }
+
+          const b = normalizeTeamBucketV7(status, pic, team);
+          if (b === "TELKOM") telkom++;
+          else if (b === "ONSITE") onsite++;
+          else if (b === "OTW") otw++;
+        });
+
+        const total = explicitTotal > 0 ? explicitTotal : (clusterSet.size > 0 ? clusterSet.size : teamSet.size);
+        const idle = Math.max(0, total - (onsite + otw));
+
+        teamSummary = { total, onsite, otw, idle, telkom };
+
+        const totalEl = document.getElementById("kpiTotalTeam");
+        const onsiteEl = document.getElementById("teamOnsite");
+        const otwEl = document.getElementById("teamOtw");
+        const idleEl = document.getElementById("teamIdle");
+        const telkomEl = document.getElementById("teamTelkomBadge");
+
+        if (totalEl) totalEl.textContent = total;
+        if (onsiteEl) onsiteEl.textContent = onsite;
+        if (otwEl) otwEl.textContent = otw;
+        if (idleEl) idleEl.textContent = idle;
+        if (telkomEl) telkomEl.textContent = `Telkom: ${telkom}`;
+      } catch (e) {
+        console.warn("[PATCH_V7] Gagal sync team:", e);
+      }
+    }
+
+    const _origLoadV7 = window.loadLiveDashboardData;
+    window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
+      if (typeof _origLoadV7 === "function") {
+        await _origLoadV7(forceDapotRefresh);
+      }
+      await syncTeamCardFromSupabaseV7();
+    };
+
+    const _origApplyV7 = window.applyFilters;
+    window.applyFilters = function () {
+      if (typeof _origApplyV7 === "function") {
+        _origApplyV7();
+      }
+      if (typeof teamSummary !== "undefined") {
+        const totalEl = document.getElementById("kpiTotalTeam");
+        const onsiteEl = document.getElementById("teamOnsite");
+        const otwEl = document.getElementById("teamOtw");
+        const idleEl = document.getElementById("teamIdle");
+        const telkomEl = document.getElementById("teamTelkomBadge");
+        if (totalEl) totalEl.textContent = teamSummary.total || 0;
+        if (onsiteEl) onsiteEl.textContent = teamSummary.onsite || 0;
+        if (otwEl) otwEl.textContent = teamSummary.otw || 0;
+        if (idleEl) idleEl.textContent = teamSummary.idle || 0;
+        if (telkomEl) telkomEl.textContent = `Telkom: ${teamSummary.telkom || 0}`;
+      }
+    };
   </script>
 </body>
 </html>
