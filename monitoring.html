@@ -7,7 +7,7 @@
 <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>COMMAND CENTER - Monitoring NOP Malang Mbois</title>
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='-102%200%20750%20750'%3E%3Cdefs%3E%3CradialGradient%20id='g'%20cx='118.5562'%20cy='320.02252'%20fx='118.5562'%20fy='320.02252'%20r='83.7994'%20gradientTransform='matrix(5.1899738,-2.7817921,2.3691345,4.4200801,-1293.2326,-514.82443)'%20gradientUnits='userSpaceOnUse'%3E%3Cstop%20offset='0'%20stop-color='%23ffcc00'/%3E%3Cstop%20offset='0.60435557'%20stop-color='%23ff0015'/%3E%3Cstop%20offset='1'%20stop-color='%23c6000f'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath%20fill='url(%23g)'%20fill-rule='evenodd'%20d='M%20239.18524,8.122638e-4%20C%20237.00921,0.03699893%20234.21299,1.0099311%20234.18531,4.7381027%20c%20-0.0261,3.7281715%203.83341,11.6683073%203.61981,29.8897263%20-0.22201,18.932079%20-4.55988,31.807717%20-30.99303,64.197093%20L%20102.03332,227.21363%20C%2041.402212,301.5068%200.19031833,335.38515%206.4806583e-4,416.42779%20-0.1890222,497.47042%2041.434291,537.07248%20102.07697,585.88555%20c%2060.64265,48.81307%20139.20175,112.18605%20200.31649,161.82617%201.38715,1.12671%203.11518,2.3237%205.29123,2.28745%202.17603,-0.0362%204.973,-1.00912%204.99993,-4.73729%200.0261,-3.7282%20-4.1438,-7.38948%20-3.9302,-25.6109%200.22201,-18.93208%202.06124,-30.31757%2028.65762,-62.57306%20L%20447.42999,523.65075%20C%20508.43548,449.66474%20546.19206,416.58%20546.38147,336.50664%20546.57088,256.43329%20504.5964,212.70914%20450.86143,171.03009%20380.17574,116.20339%20298.01497,47.074182%20244.47648,2.2882657%20243.10578,1.1416375%20241.36129,-0.035407%20239.18524,8.122638e-4%20Z'/%3E%3Cpath%20fill='%23ffffff'%20fill-rule='evenodd'%20d='m%20148.446,274.50713%20v%2032.98937%20h%2093.19812%20v%20215.18002%20c%200,30.21052%2021.52656,43.99121%2042.6123,43.99121%2021.08574,-3e-5%2034.46011,-7.02226%2034.46011,-7.02226%200,0%20-12.85901,-10.41042%20-12.91457,-56.67914%20-0.0541,-44.8745%20-0.005,-186.37462%200,-206.33283%200.005,-19.95819%20-23.26089,-55.89411%20-61.54365,-55.89401%20l%20-59.1671,1.8e-4%20c%20-19.39177,8e-5%20-36.64521,15.79437%20-36.64521,33.76746%20z%20m%20136.87333,-33.76764%20c%20-1.22227,0%20-2.20563,0.98337%20-2.20563,2.20562%200,1.22228%201.2261,2.12897%202.20563,2.85999%204.05896,3.02919%2016.70962,11.99788%2022.75067,24.26826%206.04104,12.27036%206.18525,23.40585%2010.11027,29.83819%203.92504,6.4323%2010.33071,7.58495%2017.10558,7.58495%20h%2048.70888%20c%2010.76298,0%2014.99251,-7.2338%2014.99251,-15.81376%20v%20-50.94325%20z'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -64,7 +64,7 @@
             filter: none !important;
         }
         .cmd-logo-img {
-            height: 36px;
+            height: 32px;
             width: auto;
             max-width: none;
             object-fit: contain;
@@ -457,7 +457,7 @@
 
         #impactCardHeader {
             position: sticky;
-            top: 64px;
+            top: 52px;
             z-index: 36;
             background-color: rgba(17, 24, 39, 0.84);
             backdrop-filter: blur(8px);
@@ -997,10 +997,10 @@
     <!-- ============================================================ -->
     <!-- TOP NAVBAR                                                   -->
     <!-- ============================================================ -->
-    <header class="bg-[#111827]/80 backdrop-blur-md border-b border-slate-800 px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-50">
-<div class="flex items-center gap-3">
+    <header class="bg-[#111827]/85 backdrop-blur-md border-b border-slate-800 px-3 2xl:px-4 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 2xl:gap-x-3 gap-y-2 sticky top-0 z-50 w-full">
+        <div class="flex items-center gap-2 2xl:gap-2.5 shrink-0 min-w-0">
             <button type="button" onclick="openTrackerTeamAccessModal()" aria-label="Buka Akses"
-                class="cmd-logo-btn">
+                class="cmd-logo-btn shrink-0">
                 <svg viewBox="0 0 546.38213 749.99997" class="cmd-logo-img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
                     <defs>
                         <linearGradient id="cmdLogoLinearGrad" x1="0" y1="0" x2="1" y2="1">
@@ -1022,59 +1022,58 @@
                     </g>
                 </svg>
             </button>
-            <div>
-                <h1 class="text-base font-bold tracking-wide text-white leading-tight">COMMAND CENTER - NOP MALANG MBOIS</h1>
-                <p id="liveClockWib" class="text-[11px] text-amber-300/90 font-mono font-semibold mt-0.5">Memuat waktu WIB...</p>
+            <div class="min-w-0">
+                <h1 class="text-xs xl:text-[12.5px] 2xl:text-sm font-bold tracking-tight 2xl:tracking-wide text-white leading-tight whitespace-nowrap truncate">COMMAND CENTER - NOP MALANG MBOIS</h1>
+                <p id="liveClockWib" class="text-[10px] text-amber-300/90 font-mono font-semibold leading-tight mt-0.5 whitespace-nowrap">Memuat waktu WIB...</p>
             </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        <div class="flex flex-wrap xl:flex-nowrap items-center justify-end gap-1 2xl:gap-1.5 min-w-0 flex-1">
+            <div class="relative flex-1 min-w-[115px] max-w-[195px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px]"></i>
                 <input type="text" id="searchInput" oninput="onMapSearchInput()"
                     placeholder="Cari Site ID / Nama / PIC..."
-                    class="bg-[#0b0f17]/80 border border-slate-700 text-xs text-white rounded-lg pl-8 pr-3 py-2 w-56 focus:outline-none focus:border-blue-500 transition">
+                    class="bg-[#0b0f17]/80 border border-slate-700 text-[10.5px] 2xl:text-[11px] text-white rounded-lg pl-7 pr-2 py-1.5 w-full focus:outline-none focus:border-blue-500 transition">
             </div>
 
             <button onclick="setFilterMode('all')" id="btnAll"
-                class="bg-blue-600 text-white border border-blue-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer shadow">
+                class="bg-blue-600 text-white border border-blue-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0">
                 Semua Site
             </button>
 
             <button onclick="setFilterMode('alarm')" id="btnAlarm"
-                class="bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                class="bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1"></i> Site Alarm
             </button>
 
             <button onclick="toggleLabels()" id="btnToggleLabels"
-                class="bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                class="bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-tag text-sky-400"></i> Tampilkan Site ID
             </button>
 
             <button onclick="togglePicMarkers()" id="btnTogglePicMarkers"
                 title="Klik untuk memasukkan kode akses & tampilkan posisi live PIC"
-                class="bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                class="bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0">
                 <i id="picMarkerIcon" class="fa-solid fa-lock text-amber-400"></i>
                 <span id="picMarkerBtnText">Jumlah PIC (0/0)</span>
             </button>
 
             <button onclick="togglePicLabels()" id="btnTogglePicLabels"
-                class="hidden bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer items-center gap-1.5">
+                class="hidden bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-id-badge text-cyan-400"></i> Nama PIC
             </button>
 
-
             <button type="button" onclick="openWaBroadcastModal()" id="btnOpenWaBroadcast"
                 title="Preview & kirim broadcast ke Group WA"
-                class="bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-sm">
-                <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i>
+                class="bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/50 text-[10.5px] 2xl:text-[11px] font-bold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 shadow-sm whitespace-nowrap shrink-0">
+                <i class="fa-brands fa-whatsapp text-emerald-400 text-xs"></i>
                 <span>Broadcast WA</span>
             </button>
 
             <button onclick="refreshAllData(true)" title="Sync Ulang Data (Termasuk Dapot)"
-                class="bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/40 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+                class="bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/40 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-rotate-right"></i>
-                <span id="loadStatus">Memuat...</span>
+                <span id="loadStatus" class="max-w-[145px] 2xl:max-w-[185px] truncate">Memuat...</span>
             </button>
         </div>
     </header>
@@ -1153,16 +1152,16 @@
         </div>
 
         <!-- BARIS 2: PETA + STATUS TEAM LAPANGAN -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_clamp(420px,35vw,560px)] gap-5 items-stretch">
 
             <div id="mapExpandBackdrop" onclick="closeMapCardExpand()" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[70]"></div>
 
             <!-- PETA UTAMA -->
-            <div id="mapContainerWrapper" class="lg:col-span-8 dashboard-card-glass border border-slate-800 rounded-xl p-1.5 shadow-xl relative h-[520px]">
+            <div id="mapContainerWrapper" class="min-w-0 dashboard-card-glass border border-slate-800 rounded-xl p-1.5 shadow-xl relative h-[380px] sm:h-[440px] lg:h-[clamp(420px,58vh,680px)]">
                 <div id="map" class="hide-labels"></div>
 
                 <!-- LEGEND MARK SITE -->
-                <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 bg-[#0b0f17]/90 backdrop-blur-md border border-slate-700/80 px-2.5 py-1.5 rounded-lg text-[10.5px] font-semibold shadow-lg max-w-[78%]">
+                <div class="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 bg-[#0b0f17]/90 backdrop-blur-md border border-slate-700/80 px-2.5 py-1.5 rounded-lg text-[10.5px] font-semibold shadow-lg max-w-[52%] sm:max-w-[calc(100%-284px)]">
                     <span id="mapAlarmBadge" class="bg-rose-600/25 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded font-bold">
                         0 ALARM PETA
                     </span>
@@ -1282,7 +1281,7 @@
             </div>
 
             <!-- PANEL KANAN: STATUS TEAM LAPANGAN -->
-            <div class="lg:col-span-4 dashboard-card-glass border border-slate-800 rounded-xl shadow-xl flex flex-col h-[520px] overflow-hidden">
+            <div class="min-w-0 dashboard-card-glass border border-slate-800 rounded-xl shadow-xl flex flex-col h-[380px] sm:h-[420px] lg:h-[clamp(420px,58vh,680px)] overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-[#0f172a]/80">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-users-gear text-cyan-400 text-sm"></i>
@@ -1299,7 +1298,7 @@
                         class="w-full bg-[#0b0f17]/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-500">
                 </div>
 
-                <div class="flex-1 overflow-auto">
+                <div class="flex-1 overflow-y-auto overflow-x-auto min-w-0">
                     <table class="w-full text-left border-collapse">
                         <thead id="rightPanelTableHead" class="sticky top-0 bg-[#0f172a]/90 z-10"></thead>
                         <tbody id="rightPanelTableBody" class="divide-y divide-slate-800/70">
@@ -3949,11 +3948,11 @@
             const btnAlarm = document.getElementById("btnAlarm");
 
             if (mode === "all") {
-                if (btnAll) btnAll.className = "bg-blue-600 text-white border border-blue-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer shadow";
-                if (btnAlarm) btnAlarm.className = "bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer";
+                if (btnAll) btnAll.className = "bg-blue-600 text-white border border-blue-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0";
+                if (btnAlarm) btnAlarm.className = "bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0";
             } else {
-                if (btnAlarm) btnAlarm.className = "bg-rose-600 text-white border border-rose-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer shadow";
-                if (btnAll) btnAll.className = "bg-[#161f30]/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer";
+                if (btnAlarm) btnAlarm.className = "bg-rose-600 text-white border border-rose-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0";
+                if (btnAll) btnAll.className = "bg-[#161f30]/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0";
             }
             filterAndRenderMarkers(true);
         }
@@ -4240,8 +4239,8 @@
             }
             if (btn) {
                 btn.className = showPicMarkers
-                    ? "bg-cyan-900/80 hover:bg-cyan-800 text-cyan-100 border border-cyan-400/60 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow"
-                    : "bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg transition cursor-pointer flex items-center gap-1.5";
+                    ? "bg-cyan-900/80 hover:bg-cyan-800 text-cyan-100 border border-cyan-400/60 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 shadow whitespace-nowrap shrink-0"
+                    : "bg-[#161f30]/80 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0";
             }
             if (btnLabels) {
                 btnLabels.classList.toggle("hidden", !showPicMarkers);
@@ -4385,11 +4384,11 @@
             if (!thead || !tbody) return;
 
             thead.innerHTML = `
-                <tr class="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800">
-                    <th class="px-3 py-2">Team</th>
-                    <th class="px-2.5 py-2">Site Target</th>
-                    <th class="px-2 py-2">Class</th>
-                    <th class="px-3 py-2">Status</th>
+                <tr class="text-[10px] font-bold uppercase tracking-wider text-slate-300 border-b border-slate-800">
+                    <th class="px-2.5 py-2 text-left">Team</th>
+                    <th class="px-2 py-2 text-left">Site Target</th>
+                    <th class="px-1.5 py-2 text-center whitespace-nowrap">Class</th>
+                    <th class="px-2.5 py-2 text-right whitespace-nowrap">Status</th>
                 </tr>
             `;
 
@@ -4416,32 +4415,32 @@
                 const status = r[22] || "-";
                 const stUp = status.toUpperCase();
 
-                let stBadge = `<span class="text-[10.5px] text-slate-400">${escapeHtml(status)}</span>`;
+                let stBadge = `<span class="inline-block whitespace-nowrap text-[10px] text-slate-400">${escapeHtml(status)}</span>`;
                 if (stUp.includes("ONSITE")) {
-                    stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(status)}</span>`;
+                    stBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[9.5px] xl:text-[10px] font-bold leading-tight bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escapeHtml(status)}</span>`;
                 } else if (stUp.includes("PERJALANAN") || stUp.includes("OTW")) {
-                    stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${escapeHtml(status)}</span>`;
+                    stBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[9.5px] xl:text-[10px] font-bold leading-tight bg-amber-500/20 text-amber-300 border border-amber-500/40">${escapeHtml(status)}</span>`;
                 } else if (stUp.includes("BACKUP")) {
-                    stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">${escapeHtml(status)}</span>`;
+                    stBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[9.5px] xl:text-[10px] font-bold leading-tight bg-sky-500/20 text-sky-300 border border-sky-500/40">${escapeHtml(status)}</span>`;
                 } else if (hasValidValue(status)) {
-                    stBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-200 border border-slate-700">${escapeHtml(status)}</span>`;
+                    stBadge = `<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[9.5px] xl:text-[10px] font-bold leading-tight bg-slate-800 text-slate-200 border border-slate-700">${escapeHtml(status)}</span>`;
                 }
 
                 return `
-                    <tr class="hover:bg-slate-800/45 transition text-xs">
-                        <td class="px-3 py-2 font-bold text-white whitespace-nowrap">
-                            <button type="button" onclick="flyToPicFromCard('${escapeHtml(team).replace(/'/g, "\\'")}')" class="hover:text-cyan-300 transition cursor-pointer text-left flex items-center gap-1.5" title="Klik untuk fokus posisi PIC di peta">
-                                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block"></span>
-                                <span>${escapeHtml(team)}</span>
+                    <tr class="hover:bg-slate-800/45 transition text-[11px] xl:text-xs">
+                        <td class="px-2.5 py-2 font-bold text-white align-middle">
+                            <button type="button" onclick="flyToPicFromCard('${escapeHtml(team).replace(/'/g, "\\'")}')" class="hover:text-cyan-300 transition cursor-pointer text-left flex items-center gap-1.5 leading-tight" title="Klik untuk fokus posisi PIC di peta">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 inline-block shrink-0"></span>
+                                <span style="overflow-wrap:anywhere;">${escapeHtml(team)}</span>
                             </button>
                         </td>
-                        <td class="px-2.5 py-2 font-mono text-[11px] text-sky-300 whitespace-nowrap">
-                            <button type="button" onclick="flyToSiteFromTable('${escapeHtml(site).replace(/'/g, "\\'")}')" class="hover:text-sky-200 hover:underline transition cursor-pointer text-left" title="Klik untuk fokus koordinat site di peta">
+                        <td class="px-2 py-2 font-mono text-[10.5px] text-sky-300 align-middle leading-tight">
+                            <button type="button" onclick="flyToSiteFromTable('${escapeHtml(site).replace(/'/g, "\\'")}')" class="hover:text-sky-200 hover:underline transition cursor-pointer text-left" style="overflow-wrap:anywhere;" title="Klik untuk fokus koordinat site di peta">
                                 ${escapeHtml(site)}
                             </button>
                         </td>
-                        <td class="px-2 py-2 text-[11px] text-slate-300 whitespace-nowrap">${escapeHtml(cls)}</td>
-                        <td class="px-3 py-2 whitespace-nowrap">${stBadge}</td>
+                        <td class="px-1.5 py-2 text-[10.5px] text-slate-300 whitespace-nowrap text-center align-middle">${escapeHtml(cls)}</td>
+                        <td class="px-2.5 py-2 whitespace-nowrap text-right align-middle">${stBadge}</td>
                     </tr>
                 `;
             }).join("");
@@ -5203,10 +5202,14 @@
             const cardHeader = document.getElementById("impactCardHeader");
             const tableHead = document.getElementById("impactTableHead");
             const tableEl = document.getElementById("impactDataTable");
+            const topHeader = document.querySelector("header");
             if (!cardHeader || !tableHead || !tableEl) return;
 
+            const navHeight = topHeader ? Math.round(topHeader.getBoundingClientRect().height) : 52;
+            cardHeader.style.top = `${navHeight}px`;
+
             const cardRect = cardHeader.getBoundingClientRect();
-            const isCardFrozen = cardRect.top <= 66;
+            const isCardFrozen = cardRect.top <= navHeight + 2;
             cardHeader.classList.toggle("is-card-frozen", isCardFrozen);
 
             const tableRect = tableEl.getBoundingClientRect();
@@ -5221,6 +5224,13 @@
             }
         }
         window.addEventListener("scroll", handleImpactStickyScroll, { passive: true });
+        window.addEventListener("resize", () => {
+            handleImpactStickyScroll();
+            if (typeof map !== "undefined" && map && typeof map.resize === "function") {
+                map.resize();
+            }
+        }, { passive: true });
+        window.addEventListener("DOMContentLoaded", handleImpactStickyScroll);
 
         // ============================================================
         // INISIALISASI & AUTO-REFRESH SMART (ANTI-FLICKER)
