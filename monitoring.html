@@ -1070,6 +1070,18 @@
                 <span>Broadcast WA</span>
             </button>
 
+            <!-- CARD SWITCH MAINTENANCE BC WA & TELEGRAM -->
+            <button type="button" id="btnBcSwitchCard" onclick="openBcSwitchCodeModal()"
+                title="Switch Maintenance BC WA & Telegram (Perlu Kode Akses)"
+                class="bg-[#161f30]/90 hover:bg-slate-800 text-slate-200 border border-slate-600/80 text-[10.5px] 2xl:text-[11px] font-bold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0">
+                <span id="bcSwitchDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"></span>
+                <i class="fa-solid fa-power-off text-[10px] text-slate-300"></i>
+                <span>Switch</span>
+                <span id="bcSwitchCardState" class="text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700 leading-none">
+                    <i class="fa-solid fa-lock"></i>
+                </span>
+            </button>
+            
             <button onclick="refreshAllData(true)" title="Sync Ulang Data (Termasuk Dapot)"
                 class="bg-blue-600/20 hover:bg-blue-600/40 text-blue-400 border border-blue-500/40 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0">
                 <i class="fa-solid fa-rotate-right"></i>
@@ -6134,6 +6146,551 @@
 })();
 </script>
 <!-- SUPABASE_MIGRATION_ENGINE_END -->
+<!-- BC_SWITCH_MAINTENANCE_START -->
+<!-- 1. MODAL KODE AKSES SWITCH (Kav_19) -->
+<div id="bcSwitchCodeModal"
+    onclick="if(event.target===this) closeBcSwitchCodeModal()"
+    class="hidden fixed inset-0 z-[10000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+            <div class="flex items-center gap-2 text-amber-300 font-bold text-sm">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Akses Switch Maintenance</span>
+            </div>
+            <button type="button" onclick="closeBcSwitchCodeModal()" class="text-slate-400 hover:text-white text-xl leading-none cursor-pointer">&times;</button>
+        </div>
+        <form onsubmit="verifyBcSwitchCode(event)" class="space-y-3">
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Masukkan kode maintenance untuk membuka kontrol <b>Switch BC WA &amp; Telegram</b>:
+            </p>
+            <input type="password" id="bcSwitchCodeInput" placeholder="Masukkan kode..."
+                autocomplete="off"
+                class="w-full bg-[#0b0f17] border border-slate-700 rounded-lg px-3 py-2 text-sm text-white tracking-widest text-center font-mono focus:outline-none focus:border-amber-400">
+            <p id="bcSwitchCodeErrorText" class="hidden text-xs text-rose-400 text-center font-semibold">
+                Kode maintenance salah. Silakan coba lagi.
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeBcSwitchCodeModal()"
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                    class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-500 cursor-pointer">
+                    Buka Switch
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 2. MODAL POPUP KONTROL SWITCH BC (ON/OFF, MANUAL, FREETEXT, LOG) -->
+<div id="bcSwitchPanelModal"
+    onclick="if(event.target===this) closeBcSwitchPanelModal()"
+    class="hidden fixed inset-0 z-[10000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+        <!-- Header Popup -->
+        <div class="px-5 py-3.5 border-b border-slate-800 bg-[#111827] flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center">
+                    <i class="fa-solid fa-power-off text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white leading-tight">Switch Maintenance BC WA &amp; Telegram</h3>
+                    <p class="text-[11px] text-slate-400 leading-tight">WA 1 jam &middot; Telegram 10 menit (split 3800) &middot; Fallback WA selalu ON</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeBcSwitchPanelModal()" class="text-slate-400 hover:text-white text-2xl leading-none px-1 cursor-pointer">&times;</button>
+        </div>
+
+        <!-- Isi Popup -->
+        <div class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+            <!-- Status Pesan -->
+            <div id="bcSwitchStatusMsg" class="hidden px-3.5 py-2 rounded-lg text-xs border"></div>
+
+            <!-- A. Koneksi BC_TRIGGER_SECRET -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-key text-sky-400"></i> Koneksi Server Supabase
+                    </span>
+                    <span id="bcSwitchSecretStatus" class="text-[11px] text-slate-400">Belum terhubung</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <input type="password" id="bcSwitchSecretInput" placeholder="Masukkan BC_TRIGGER_SECRET..."
+                        class="flex-1 min-w-[200px] bg-[#0b0f17] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-sky-500">
+                    <button type="button" id="bcSwitchBtnSaveSecret"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
+                        Hubungkan
+                    </button>
+                    <button type="button" id="bcSwitchBtnClearSecret"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
+                        Hapus
+                    </button>
+                </div>
+                <p class="text-[10.5px] text-slate-400">Secret disimpan lokal di browser ini saja (tidak ditanam di file HTML).</p>
+            </div>
+
+            <!-- B. Saklar ON / OFF BC Otomatis -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-200">Status Broadcast Otomatis</span>
+                    <span id="bcSwitchBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        BELUM TERHUBUNG
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="bcSwitchBtnToggle" disabled
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-power-off"></i> Matikan BC (Maintenance)
+                    </button>
+                    <button type="button" id="bcSwitchBtnRefresh"
+                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> Refresh Log
+                    </button>
+                </div>
+                <p class="text-[10.5px] text-slate-400">
+                    Saat OFF, jadwal otomatis 1 jam (WA) &amp; 10 menit (Telegram) berhenti sementara.
+                    <b class="text-slate-300">Fallback Telegram &rarr; WA tetap SELALU ON</b> tanpa saklar jika kirim Telegram gagal.
+                </p>
+            </div>
+
+            <!-- C. Kirim Manual -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div class="text-xs font-bold text-slate-200">Kirim Broadcast Manual</div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="bcSwitchBtnWa" disabled
+                        class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp"></i> Kirim WA Sekarang
+                    </button>
+                    <button type="button" id="bcSwitchBtnTg" disabled
+                        class="px-3 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-brands fa-telegram"></i> Kirim Telegram Sekarang
+                    </button>
+                    <button type="button" id="bcSwitchBtnBoth" disabled
+                        class="px-3 py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i> Kirim Keduanya
+                    </button>
+                </div>
+                <p class="text-[10.5px] text-slate-400">Tetap bisa dijalankan meski BC otomatis sedang OFF.</p>
+            </div>
+
+            <!-- D. Freetext Pemberitahuan -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-bullhorn text-amber-300"></i> Kirim Freetext Pemberitahuan
+                </div>
+                <textarea id="bcSwitchFreetextInput" rows="3"
+                    placeholder="Contoh: [INFO MAINTENANCE] BC otomatis dihentikan sementara s/d pukul 21:00 WIB."
+                    class="w-full bg-[#0b0f17] border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500 resize-y"></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-4 text-xs text-slate-200">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="bcSwitchFtWa" checked class="accent-emerald-500"> WhatsApp
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" id="bcSwitchFtTg" checked class="accent-sky-500"> Telegram
+                        </label>
+                    </div>
+                    <button type="button" id="bcSwitchFtBtn" disabled
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-paper-plane"></i> Kirim Freetext
+                    </button>
+                </div>
+                <p class="text-[10.5px] text-slate-400">Tetap terkirim saat BC otomatis sedang OFF / maintenance.</p>
+            </div>
+
+            <!-- E. 10 Log Terbaru -->
+            <div class="bg-[#111827] border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <div class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i> 10 Log Pengiriman Terbaru
+                </div>
+                <div class="overflow-x-auto max-h-56 overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-[11px]">
+                        <thead class="sticky top-0 bg-[#0b0f17] text-slate-400 uppercase text-[10px]">
+                            <tr>
+                                <th class="px-2 py-1.5 border-b border-slate-800 whitespace-nowrap">Waktu (WIB)</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">Channel</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">Sumber</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">Status</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">Bagian</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">HTTP</th>
+                                <th class="px-2 py-1.5 border-b border-slate-800">Preview / Error</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bcSwitchLogBody" class="divide-y divide-slate-800/80 text-slate-300">
+                            <tr><td colspan="7" class="px-2 py-4 text-center text-slate-500">Hubungkan BC_TRIGGER_SECRET untuk memuat log.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const BC_MAINTENANCE_CODE = "Kav_19";
+    const BC_ENDPOINT = "https://zzmwwtfiybnetlourzol.supabase.co/functions/v1/bc-dispatcher";
+    const SECRET_KEY = "nop_malang_bc_secret";
+
+    let bcCurrentEnabled = true;
+
+    const el = (id) => document.getElementById(id);
+
+    function esc(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function getSecret() {
+        try {
+            return (localStorage.getItem(SECRET_KEY) || "").trim();
+        } catch (_) {
+            return "";
+        }
+    }
+
+    function showMsg(text, isError = false) {
+        const box = el("bcSwitchStatusMsg");
+        if (!box) return;
+        box.textContent = text;
+        box.className = isError
+            ? "px-3.5 py-2 rounded-lg text-xs border border-rose-500/60 bg-rose-950/50 text-rose-200"
+            : "px-3.5 py-2 rounded-lg text-xs border border-emerald-500/60 bg-emerald-950/50 text-emerald-200";
+    }
+
+    function setControlsDisabled(disabled) {
+        [
+            "bcSwitchBtnToggle",
+            "bcSwitchBtnWa",
+            "bcSwitchBtnTg",
+            "bcSwitchBtnBoth",
+            "bcSwitchFtBtn"
+        ].forEach((id) => {
+            const node = el(id);
+            if (node) node.disabled = disabled;
+        });
+    }
+
+    function updateHeaderCard(state) {
+        const btn = el("btnBcSwitchCard");
+        const dot = el("bcSwitchDot");
+        const tag = el("bcSwitchCardState");
+        if (!btn || !dot || !tag) return;
+
+        if (state === "on") {
+            btn.className = "bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-100 border border-emerald-500/60 text-[10.5px] 2xl:text-[11px] font-bold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0";
+            dot.className = "w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0";
+            tag.className = "text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-500/40 leading-none";
+            tag.textContent = "ON";
+        } else if (state === "off") {
+            btn.className = "bg-rose-950/70 hover:bg-rose-900/70 text-rose-100 border border-rose-500/60 text-[10.5px] 2xl:text-[11px] font-bold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0";
+            dot.className = "w-2 h-2 rounded-full bg-rose-500 animate-pulse inline-block shrink-0";
+            tag.className = "text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-rose-500/25 text-rose-200 border border-rose-500/40 leading-none";
+            tag.textContent = "OFF";
+        } else {
+            btn.className = "bg-[#161f30]/90 hover:bg-slate-800 text-slate-200 border border-slate-600/80 text-[10.5px] 2xl:text-[11px] font-bold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0";
+            dot.className = "w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0";
+            tag.className = "text-[9px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700 leading-none";
+            tag.innerHTML = '<i class="fa-solid fa-lock"></i>';
+        }
+    }
+
+    function renderToggle(enabled) {
+        bcCurrentEnabled = Boolean(enabled);
+        const badge = el("bcSwitchBadge");
+        const btn = el("bcSwitchBtnToggle");
+        if (bcCurrentEnabled) {
+            if (badge) {
+                badge.textContent = "BC OTOMATIS: ON";
+                badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+            }
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-power-off"></i> Matikan BC (Maintenance)';
+                btn.className = "px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5";
+            }
+            updateHeaderCard("on");
+        } else {
+            if (badge) {
+                badge.textContent = "BC OTOMATIS: OFF (MAINTENANCE)";
+                badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/50";
+            }
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-power-off"></i> Nyalakan Kembali BC';
+                btn.className = "px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1.5";
+            }
+            updateHeaderCard("off");
+        }
+    }
+
+    function renderLogs(logs) {
+        const tbody = el("bcSwitchLogBody");
+        if (!tbody) return;
+        if (!Array.isArray(logs) || logs.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="px-2 py-4 text-center text-slate-500">Belum ada log pengiriman.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = logs.map((r) => {
+            const dt = r.created_at
+                ? new Date(r.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
+                : "-";
+            const stClass =
+                r.status === "sent" ? "text-emerald-300 font-bold" :
+                r.status === "failed" ? "text-rose-300 font-bold" :
+                r.status === "skipped_off" ? "text-amber-300 font-bold" : "text-slate-300";
+            const detail = r.error_detail
+                ? `<span class="text-rose-300">${esc(r.error_detail)}</span>`
+                : esc(r.message_preview || "-");
+            return `
+                <tr class="hover:bg-slate-800/40 align-top">
+                    <td class="px-2 py-1.5 whitespace-nowrap">${esc(dt)}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.channel)}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.trigger_source)}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap ${stClass}">${esc(r.status)}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.part_info || "-")}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap">${esc(r.http_status ?? "-")}</td>
+                    <td class="px-2 py-1.5 max-w-[240px] break-words">${detail}</td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    async function callBC(payload) {
+        const secret = getSecret();
+        if (!secret) {
+            throw new Error("Masukkan BC_TRIGGER_SECRET terlebih dahulu lalu klik Hubungkan.");
+        }
+        const res = await fetch(BC_ENDPOINT, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-bc-secret": secret,
+            },
+            body: JSON.stringify(payload),
+        });
+        const raw = await res.text();
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch (_) {
+            throw new Error(`Respon bukan JSON (HTTP ${res.status}): ${raw.slice(0, 180)}`);
+        }
+        if (!res.ok || !data.ok) {
+            throw new Error(data.error || `Gagal (HTTP ${res.status})`);
+        }
+        return data;
+    }
+
+    async function loadStatus(silent = false) {
+        const secretStatus = el("bcSwitchSecretStatus");
+        try {
+            const data = await callBC({ action: "status" });
+            if (data.settings) {
+                renderToggle(data.settings.bc_enabled);
+                const ftInput = el("bcSwitchFreetextInput");
+                if (ftInput && data.settings.last_freetext && !ftInput.value) {
+                    ftInput.value = data.settings.last_freetext;
+                }
+            }
+            renderLogs(data.recent_logs);
+            setControlsDisabled(false);
+            if (secretStatus) {
+                secretStatus.textContent = "Terhubung";
+                secretStatus.className = "text-[11px] font-bold text-emerald-400";
+            }
+        } catch (err) {
+            setControlsDisabled(true);
+            updateHeaderCard("unknown");
+            const badge = el("bcSwitchBadge");
+            if (badge) {
+                badge.textContent = "BELUM TERHUBUNG";
+                badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700";
+            }
+            if (secretStatus) {
+                secretStatus.textContent = "Belum terhubung";
+                secretStatus.className = "text-[11px] text-amber-300";
+            }
+            if (!silent) showMsg(err.message, true);
+        }
+    }
+
+    async function runManual(action, label) {
+        if (!confirm(`Kirim ${label} sekarang ke grup?`)) return;
+        setControlsDisabled(true);
+        showMsg(`Mengirim ${label}...`, false);
+        try {
+            const data = await callBC({ action, source: "manual" });
+            const r = data.results || {};
+            const notes = [];
+            if (r.wa) notes.push(`WA: ${r.wa.ok ? "OK" : "GAGAL (" + r.wa.error + ")"}`);
+            if (r.telegram) notes.push(`TG: ${r.telegram.ok ? "OK (" + r.telegram.parts + " bagian)" : "GAGAL (" + r.telegram.error + ")"}`);
+            if (r.wa_fallback) notes.push(`Fallback WA: ${r.wa_fallback.ok ? "TERKIRIM" : "GAGAL"}`);
+            showMsg(`Selesai — ${notes.join(" | ")}`, false);
+            await loadStatus(true);
+        } catch (err) {
+            showMsg(err.message, true);
+            setControlsDisabled(false);
+        }
+    }
+
+    // Modal gate kode Kav_19
+    window.openBcSwitchCodeModal = function () {
+        const modal = el("bcSwitchCodeModal");
+        const input = el("bcSwitchCodeInput");
+        const err = el("bcSwitchCodeErrorText");
+        if (err) err.classList.add("hidden");
+        if (input) input.value = "";
+        if (modal) modal.classList.remove("hidden");
+        setTimeout(() => input?.focus(), 60);
+    };
+
+    window.closeBcSwitchCodeModal = function () {
+        const modal = el("bcSwitchCodeModal");
+        if (modal) modal.classList.add("hidden");
+    };
+
+    window.verifyBcSwitchCode = function (event) {
+        if (event) event.preventDefault();
+        const input = el("bcSwitchCodeInput");
+        const err = el("bcSwitchCodeErrorText");
+        const val = (input?.value || "").trim();
+
+        if (val === BC_MAINTENANCE_CODE) {
+            window.closeBcSwitchCodeModal();
+            const panel = el("bcSwitchPanelModal");
+            if (panel) panel.classList.remove("hidden");
+            const saved = getSecret();
+            const secretInput = el("bcSwitchSecretInput");
+            if (secretInput && saved) secretInput.value = saved;
+            if (saved) {
+                loadStatus(false);
+            } else {
+                setControlsDisabled(true);
+                showMsg("Masukkan BC_TRIGGER_SECRET sekali di browser ini lalu klik Hubungkan.", false);
+                setTimeout(() => secretInput?.focus(), 60);
+            }
+        } else {
+            if (err) err.classList.remove("hidden");
+            input?.select();
+        }
+    };
+
+    window.closeBcSwitchPanelModal = function () {
+        const panel = el("bcSwitchPanelModal");
+        if (panel) panel.classList.add("hidden");
+    };
+
+    // Event tombol di dalam popup Switch
+    el("bcSwitchBtnSaveSecret")?.addEventListener("click", async () => {
+        const val = (el("bcSwitchSecretInput")?.value || "").trim();
+        if (!val) return showMsg("BC_TRIGGER_SECRET tidak boleh kosong.", true);
+        try { localStorage.setItem(SECRET_KEY, val); } catch (_) {}
+        showMsg("Menghubungkan ke Supabase...", false);
+        await loadStatus(false);
+    });
+
+    el("bcSwitchSecretInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            el("bcSwitchBtnSaveSecret")?.click();
+        }
+    });
+
+    el("bcSwitchBtnClearSecret")?.addEventListener("click", () => {
+        try { localStorage.removeItem(SECRET_KEY); } catch (_) {}
+        if (el("bcSwitchSecretInput")) el("bcSwitchSecretInput").value = "";
+        setControlsDisabled(true);
+        updateHeaderCard("unknown");
+        const badge = el("bcSwitchBadge");
+        if (badge) {
+            badge.textContent = "BELUM TERHUBUNG";
+            badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700";
+        }
+        const secretStatus = el("bcSwitchSecretStatus");
+        if (secretStatus) {
+            secretStatus.textContent = "Belum terhubung";
+            secretStatus.className = "text-[11px] text-slate-400";
+        }
+        const tbody = el("bcSwitchLogBody");
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="7" class="px-2 py-4 text-center text-slate-500">Hubungkan BC_TRIGGER_SECRET untuk memuat log.</td></tr>';
+        }
+        showMsg("Secret dihapus dari browser ini.", false);
+    });
+
+    el("bcSwitchBtnRefresh")?.addEventListener("click", () => {
+        showMsg("Memuat ulang status & log...", false);
+        loadStatus(false);
+    });
+
+    el("bcSwitchBtnToggle")?.addEventListener("click", async () => {
+        const next = !bcCurrentEnabled;
+        const label = next
+            ? "Nyalakan kembali BC otomatis (WA 1 jam & Telegram 10 menit)?"
+            : "Matikan BC otomatis (mode maintenance)?\n\nCatatan: Fallback Telegram -> WA tetap SELALU ON.";
+        if (!confirm(label)) return;
+
+        setControlsDisabled(true);
+        try {
+            await callBC({ action: "set_enabled", enabled: next });
+            showMsg(`BC otomatis berhasil diubah ke ${next ? "ON" : "OFF (Maintenance)"}.`, false);
+            await loadStatus(true);
+        } catch (err) {
+            showMsg(err.message, true);
+            setControlsDisabled(false);
+        }
+    });
+
+    el("bcSwitchBtnWa")?.addEventListener("click", () => runManual("wa", "BC WhatsApp"));
+    el("bcSwitchBtnTg")?.addEventListener("click", () => runManual("telegram", "BC Telegram"));
+    el("bcSwitchBtnBoth")?.addEventListener("click", () => runManual("both", "BC WA & Telegram"));
+
+    el("bcSwitchFtBtn")?.addEventListener("click", async () => {
+        const message = (el("bcSwitchFreetextInput")?.value || "").trim();
+        const targets = [];
+        if (el("bcSwitchFtWa")?.checked) targets.push("wa");
+        if (el("bcSwitchFtTg")?.checked) targets.push("telegram");
+        if (!message) return showMsg("Isi pesan freetext terlebih dahulu.", true);
+        if (targets.length === 0) return showMsg("Pilih minimal 1 tujuan (WhatsApp atau Telegram).", true);
+        if (!confirm(`Kirim freetext ke ${targets.join(" & ").toUpperCase()}?`)) return;
+
+        setControlsDisabled(true);
+        showMsg("Mengirim freetext...", false);
+        try {
+            const data = await callBC({ action: "freetext", message, targets });
+            const r = data.results || {};
+            const notes = [];
+            if (r.wa) notes.push(`WA: ${r.wa.ok ? "OK" : "GAGAL (" + (r.wa.error || "") + ")"}`);
+            if (r.telegram) notes.push(`TG: ${r.telegram.ok ? "OK (" + r.telegram.parts + " bagian)" : "GAGAL"}`);
+            showMsg(`Freetext selesai — ${notes.join(" | ")}`, false);
+            await loadStatus(true);
+        } catch (err) {
+            showMsg(err.message, true);
+            setControlsDisabled(false);
+        }
+    });
+
+    // Tutup modal saat tekan Escape
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            window.closeBcSwitchCodeModal();
+            window.closeBcSwitchPanelModal();
+        }
+    });
+
+    // Cek indikator ON/OFF otomatis di header jika secret sudah tersimpan di browser ini
+    if (getSecret()) {
+        loadStatus(true);
+    }
+})();
+</script>
+<!-- BC_SWITCH_MAINTENANCE_END -->    
 </body>
 </html>
 <!-- ============================================================ -->
