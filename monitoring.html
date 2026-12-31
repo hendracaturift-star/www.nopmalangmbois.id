@@ -13,13 +13,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         body {
-            background-color: #0b0f17;
+            background-color: #060911;
             background-image:
-                linear-gradient(rgba(11, 15, 23, 0.72), rgba(11, 15, 23, 0.80)),
-                url('https://lh3.googleusercontent.com/d/17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi=w2560'),
-                url('https://drive.google.com/thumbnail?id=17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi&sz=w2560'),
-                url('https://drive.google.com/uc?export=view&id=17gB91OZMjl_fONY4AWs9ax9Y8Z6H5FGi');
-            background-size: cover;
+                radial-gradient(ellipse 85% 65% at 10% 8%, rgba(29, 78, 216, 0.30) 0%, rgba(15, 23, 42, 0.12) 45%, transparent 72%),
+                radial-gradient(ellipse 75% 60% at 92% 90%, rgba(185, 28, 28, 0.28) 0%, rgba(127, 29, 29, 0.10) 45%, transparent 72%),
+                radial-gradient(ellipse 55% 45% at 78% 12%, rgba(220, 38, 38, 0.12) 0%, transparent 65%),
+                radial-gradient(ellipse 65% 55% at 22% 85%, rgba(30, 58, 138, 0.18) 0%, transparent 68%),
+                linear-gradient(135deg, #071022 0%, #05070d 46%, #0b070e 72%, #1d0910 100%);
+            background-size: 100% 100%;
             background-position: center center;
             background-repeat: no-repeat;
             background-attachment: fixed;
@@ -28,11 +29,68 @@
             overflow-x: hidden;
         }
 
-        /* Card dashboard semi-transparan tanpa mengubah tata letak */
+        /* Card dashboard semi-transparan elegan menyatu dengan gradasi biru-hitam-merah */
         .dashboard-card-glass {
-            background-color: rgba(17, 24, 39, 0.72) !important;
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background-color: rgba(10, 14, 24, 0.76) !important;
+            background-image: linear-gradient(145deg, rgba(30, 58, 138, 0.14) 0%, rgba(7, 10, 18, 0.22) 55%, rgba(153, 27, 27, 0.12) 100%);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(148, 163, 184, 0.06);
+        }
+
+        /* Filter Wilayah Peta (Kabupaten / Cluster / Kota / Kecamatan) */
+        .geo-filter-group {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+            min-width: 0;
+        }
+        .geo-filter-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .geo-filter-select {
+            background-color: rgba(8, 13, 24, 0.92);
+            color: #e2e8f0;
+            border: 1px solid rgba(71, 85, 105, 0.7);
+            border-radius: 0.5rem;
+            padding: 0.32rem 1.55rem 0.32rem 0.55rem;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.25;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+            min-width: 135px;
+            max-width: 210px;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.4rem center;
+            background-size: 0.95rem 0.95rem;
+        }
+        .geo-filter-select:hover {
+            border-color: rgba(56, 189, 248, 0.6);
+            background-color: rgba(12, 20, 36, 0.96);
+        }
+        .geo-filter-select:focus {
+            border-color: rgba(59, 130, 246, 0.85);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.22);
+        }
+        .geo-filter-select.is-active {
+            border-color: rgba(244, 63, 94, 0.78);
+            background-color: rgba(30, 12, 22, 0.92);
+            color: #ffe4e6;
+            box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.25);
+        }
+        .geo-filter-select option {
+            background-color: #0b1120;
+            color: #e2e8f0;
         }
 
         /* Logo Command Center tanpa background, tanpa bingkai, tanpa efek klik */
@@ -459,9 +517,9 @@
             position: sticky;
             top: 52px;
             z-index: 36;
-            background-color: rgba(17, 24, 39, 0.84);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background-color: rgba(9, 13, 24, 0.88);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             transition: box-shadow 0.2s ease, border-color 0.2s ease;
         }
         #impactCardHeader.is-card-frozen {
@@ -997,7 +1055,7 @@
     <!-- ============================================================ -->
     <!-- TOP NAVBAR                                                   -->
     <!-- ============================================================ -->
-    <header class="bg-[#111827]/85 backdrop-blur-md border-b border-slate-800 px-3 2xl:px-4 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 2xl:gap-x-3 gap-y-2 sticky top-0 z-50 w-full">
+    <header class="bg-[#070b14]/88 backdrop-blur-md border-b border-slate-700/50 px-3 2xl:px-4 py-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-x-2 2xl:gap-x-3 gap-y-2 sticky top-0 z-50 w-full">
         <div class="flex items-center gap-2 2xl:gap-2.5 shrink-0 min-w-0">
             <button type="button" onclick="openTrackerTeamAccessModal()" aria-label="Buka Akses"
                 class="cmd-logo-btn shrink-0">
@@ -1037,13 +1095,13 @@
             </div>
 
             <button onclick="setFilterMode('all')" id="btnAll"
-                class="bg-blue-600 text-white border border-blue-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0">
+                class="bg-[#161f30]/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0">
                 Semua Site
             </button>
 
             <button onclick="setFilterMode('alarm')" id="btnAlarm"
-                class="bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0">
-                <i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1"></i> Site Alarm
+                class="bg-rose-600 text-white border border-rose-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0">
+                <i class="fa-solid fa-triangle-exclamation text-rose-100 mr-1"></i> Site Alarm
             </button>
 
             <button onclick="toggleLabels()" id="btnToggleLabels"
@@ -1093,7 +1151,63 @@
     <!-- ============================================================ -->
     <!-- KONTEN UTAMA DASHBOARD                                       -->
     <!-- ============================================================ -->
-    <main class="flex-1 p-5 space-y-5 w-full">
+    <main class="flex-1 p-4 space-y-4 w-full">
+
+        <!-- BARIS 0: FILTER WILAYAH PETA (KABUPATEN / CLUSTER / KOTA / KECAMATAN) -->
+        <section id="mapAreaFilterBar"
+            class="dashboard-card-glass border border-slate-700/60 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-lg">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 shrink-0 pr-1 border-r border-slate-700/70">
+                    <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-600/35 to-rose-600/30 border border-slate-600/60 flex items-center justify-center text-sky-300 text-[11px]">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                    </span>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-200 whitespace-nowrap">Filter Peta</span>
+                </div>
+
+                <div class="geo-filter-group">
+                    <label for="filterKabupaten" class="geo-filter-label">Kabupaten</label>
+                    <select id="filterKabupaten" onchange="onAreaFilterChange('kabupaten')" class="geo-filter-select">
+                        <option value="">Semua Kabupaten</option>
+                    </select>
+                </div>
+
+                <div class="geo-filter-group">
+                    <label for="filterCluster" class="geo-filter-label">Cluster</label>
+                    <select id="filterCluster" onchange="onAreaFilterChange('cluster')" class="geo-filter-select">
+                        <option value="">Semua Cluster</option>
+                    </select>
+                </div>
+
+                <div class="geo-filter-group">
+                    <label for="filterKota" class="geo-filter-label">Kota</label>
+                    <select id="filterKota" onchange="onAreaFilterChange('kota')" class="geo-filter-select">
+                        <option value="">Semua Kota</option>
+                    </select>
+                </div>
+
+                <div class="geo-filter-group">
+                    <label for="filterKecamatan" class="geo-filter-label">Kecamatan</label>
+                    <select id="filterKecamatan" onchange="onAreaFilterChange('kecamatan')" class="geo-filter-select">
+                        <option value="">Semua Kecamatan</option>
+                    </select>
+                </div>
+
+                <button type="button" onclick="resetMapAreaFilters()" id="btnResetAreaFilters"
+                    title="Reset filter Kabupaten, Cluster, Kota, dan Kecamatan"
+                    class="hidden bg-rose-950/70 hover:bg-rose-800/80 text-rose-200 border border-rose-500/45 text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer items-center gap-1 whitespace-nowrap shrink-0">
+                    <i class="fa-solid fa-rotate-left text-[9.5px]"></i>
+                    <span>Reset Filter</span>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <span id="mapFilterSourceHint" class="hidden 2xl:inline text-[10px] text-slate-400 whitespace-nowrap"></span>
+                <span id="mapFilterCountBadge"
+                    class="bg-slate-900/90 text-sky-300 border border-sky-500/35 px-2.5 py-1 rounded-lg text-[10.5px] font-bold whitespace-nowrap">
+                    Memuat data peta...
+                </span>
+            </div>
+        </section>
 
         <!-- BARIS 1: 3 CARD KPI UTAMA -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1626,7 +1740,7 @@
         const GPS_TEAM_SHEET_NAME = "GPS_TEAM";
 
         // Cache lokal Dapot & Master Dropdown agar load instan (< 50ms) dan dinamis
-        const DAPOT_CACHE_STORAGE_KEY = "nop_malang_dapot_v2_compact";
+        const DAPOT_CACHE_STORAGE_KEY = "nop_malang_dapot_v3_geo";
         const DAPOT_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 jam
         const PIC_DROPDOWN_CACHE_KEY = "nop_malang_pic_dropdown_master_v3";
 
@@ -1652,6 +1766,8 @@
         const DAPOT_COL_GENSET = 34;     // AI
         const DAPOT_COL_BATTERY = 65;    // BN
         const DAPOT_COL_BBT_EST = 67;    // BP
+        const DAPOT_COL_CLUSTER = 68;    // Auto-detect dari Supabase DAPOT MASTER (fallback Update Team)
+        const DAPOT_COL_KOTA = 69;       // Auto-detect dari Supabase DAPOT MASTER (fallback parse Kabupaten)
 
         // Indeks kolom pada UPDATE TEAM
         const UT_COL_KABUPATEN = 0;   // A
@@ -1898,7 +2014,9 @@
                 const payload = {
                     ts: Date.now(),
                     sites: parsedDapotResult.sites,
-                    invalidCoordRows: parsedDapotResult.invalidCoordRows
+                    invalidCoordRows: parsedDapotResult.invalidCoordRows,
+                    hasDedicatedKotaCol: Boolean(dapotHasDedicatedKotaCol),
+                    hasDedicatedClusterCol: Boolean(dapotHasDedicatedClusterCol)
                 };
                 localStorage.setItem(DAPOT_CACHE_STORAGE_KEY, JSON.stringify(payload));
             } catch (_) {}
@@ -1913,7 +2031,9 @@
                 if (!ignoreExpiry && (Date.now() - (parsed.ts || 0) > DAPOT_CACHE_TTL_MS)) return null;
                 return {
                     sites: parsed.sites,
-                    invalidCoordRows: Array.isArray(parsed.invalidCoordRows) ? parsed.invalidCoordRows : []
+                    invalidCoordRows: Array.isArray(parsed.invalidCoordRows) ? parsed.invalidCoordRows : [],
+                    hasDedicatedKotaCol: Boolean(parsed.hasDedicatedKotaCol),
+                    hasDedicatedClusterCol: Boolean(parsed.hasDedicatedClusterCol)
                 };
             } catch (_) {
                 return null;
@@ -2731,9 +2851,13 @@
         let cachedDapotParsed = null;
         let rawUpdateTeamAll = [];
         let rawGpsTeamAll = [];
-        let currentMode = 'all';
+        let currentMode = 'alarm';
         let showLabels = false;
         let lastInvalidCoordRows = [];
+        let mapAreaFilters = { kabupaten: "", cluster: "", kota: "", kecamatan: "" };
+        let lastAreaFilterOptionsSig = "";
+        let dapotHasDedicatedKotaCol = false;
+        let dapotHasDedicatedClusterCol = false;
 
         let parsedPicList = [];
         let activePicMarkers = [];
@@ -3366,6 +3490,8 @@
                     lat,
                     kecamatan: (r[DAPOT_COL_KECAMATAN] || "-").toString().trim(),
                     kabupaten: (r[DAPOT_COL_KABUPATEN] || "-").toString().trim(),
+                    cluster: (r[DAPOT_COL_CLUSTER] || "").toString().trim(),
+                    kota: (r[DAPOT_COL_KOTA] || "").toString().trim(),
                     siteOwner: (r[DAPOT_COL_SITE_OWNER] || "-").toString().trim(),
                     transport: (r[DAPOT_COL_TRANSPORT] || "-").toString().trim(),
                     genset: (r[DAPOT_COL_GENSET] || "-").toString().trim(),
@@ -3567,6 +3693,7 @@
                     isGensetOn,
                     pic: eff.pic,
                     picStatus: eff.status,
+                    cluster: (row[UT_COL_CLUSTER] || "").toString().trim(),
                     remark
                 };
 
@@ -3707,7 +3834,12 @@
                             ${escapeHtml(statusInfo ? statusInfo.statusLabel : "Site UP")}
                         </span>
                     </div>
-                    <div><span style="color:#94a3b8;">Class / Kab:</span> <b>${escapeHtml(site.valClass)}</b> • ${escapeHtml(site.kabupaten)}</div>
+                    ${(() => {
+                        const geo = resolveSiteGeoFields(site, statusInfo);
+                        const wilayah = [geo.kabupaten || geo.kota, geo.kecamatan].filter(Boolean).join(" • ") || "-";
+                        const clusterLine = geo.cluster ? `<div><span style="color:#94a3b8;">Cluster:</span> <b style="color:#93c5fd;">${escapeHtml(geo.cluster)}</b></div>` : "";
+                        return `<div><span style="color:#94a3b8;">Class / Wilayah:</span> <b>${escapeHtml(site.valClass)}</b> • ${escapeHtml(wilayah)}</div>${clusterLine}`;
+                    })()}
                     <div><span style="color:#94a3b8;">Owner / Trans:</span> ${escapeHtml(site.siteOwner)} • ${escapeHtml(site.transport)}</div>
                     <div><span style="color:#94a3b8;">Genset / Batt:</span> ${escapeHtml(site.genset)} • ${escapeHtml(site.battery)}</div>
                     ${alarmRowsHtml}
@@ -3766,6 +3898,248 @@
             return null;
         }
 
+        function isValidGeoLabel(val) {
+            if (val === undefined || val === null) return false;
+            const s = String(val).trim();
+            if (!s) return false;
+            const up = s.toUpperCase();
+            return up !== "-" && up !== "NULL" && up !== "N/A" && up !== "NONE" && up !== "UNDEFINED";
+        }
+
+        function resolveSiteGeoFields(site, statusInfo) {
+            const kabRaw = isValidGeoLabel(site?.kabupaten) ? String(site.kabupaten).trim() : "";
+            const kotaRaw = isValidGeoLabel(site?.kota) ? String(site.kota).trim() : "";
+            const kecRaw = isValidGeoLabel(site?.kecamatan) ? String(site.kecamatan).trim() : "";
+            const clusterDapot = isValidGeoLabel(site?.cluster) ? String(site.cluster).trim() : "";
+            const clusterLive = isValidGeoLabel(statusInfo?.cluster) ? String(statusInfo.cluster).trim() : "";
+
+            let kabupaten = "";
+            let kota = "";
+
+            if (dapotHasDedicatedKotaCol || kotaRaw) {
+                kabupaten = kabRaw;
+                kota = kotaRaw;
+            } else if (kabRaw) {
+                if (/\bKOTA\b/i.test(kabRaw)) {
+                    kota = kabRaw;
+                } else {
+                    kabupaten = kabRaw;
+                }
+            }
+
+            return {
+                kabupaten,
+                kota,
+                kecamatan: kecRaw,
+                cluster: clusterDapot || clusterLive
+            };
+        }
+
+        function siteMatchesAreaFilter(geo, filters, ignoreKey = "") {
+            const fKab = ignoreKey === "kabupaten" ? "" : filters.kabupaten;
+            const fCluster = ignoreKey === "cluster" ? "" : filters.cluster;
+            const fKota = ignoreKey === "kota" ? "" : filters.kota;
+            const fKec = ignoreKey === "kecamatan" ? "" : filters.kecamatan;
+
+            if (fKab && geo.kabupaten.toUpperCase() !== fKab) return false;
+            if (fCluster && geo.cluster.toUpperCase() !== fCluster) return false;
+            if (fKota && geo.kota.toUpperCase() !== fKota) return false;
+            if (fKec && geo.kecamatan.toUpperCase() !== fKec) return false;
+            return true;
+        }
+
+        function hasAnyActiveAreaFilter() {
+            return Boolean(
+                mapAreaFilters.kabupaten ||
+                mapAreaFilters.cluster ||
+                mapAreaFilters.kota ||
+                mapAreaFilters.kecamatan
+            );
+        }
+
+        function syncAreaFilterSelectUi(selectId, defaultLabel, countsMap, selectedVal) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            const entries = Array.from(countsMap.entries()).sort((a, b) => a[1].label.localeCompare(b[1].label, "id"));
+            let html = `<option value="">${escapeHtml(defaultLabel)}</option>`;
+            for (let i = 0; i < entries.length; i++) {
+                const [keyUp, meta] = entries[i];
+                const isSelected = keyUp === selectedVal ? " selected" : "";
+                const badgeTxt = meta.alarm > 0 ? `${meta.total} | ${meta.alarm} alarm` : `${meta.total}`;
+                html += `<option value="${escapeHtml(keyUp)}"${isSelected}>${escapeHtml(meta.label)} (${badgeTxt})</option>`;
+            }
+            sel.innerHTML = html;
+            sel.value = selectedVal && countsMap.has(selectedVal) ? selectedVal : "";
+            sel.classList.toggle("is-active", Boolean(sel.value));
+        }
+
+        function updateAreaFilterDropdowns(geoRecords) {
+            const filterDefs = [
+                { key: "kabupaten", id: "filterKabupaten", defaultLabel: "Semua Kabupaten" },
+                { key: "cluster", id: "filterCluster", defaultLabel: "Semua Cluster" },
+                { key: "kota", id: "filterKota", defaultLabel: "Semua Kota" },
+                { key: "kecamatan", id: "filterKecamatan", defaultLabel: "Semua Kecamatan" }
+            ];
+
+            const buckets = {
+                kabupaten: new Map(),
+                cluster: new Map(),
+                kota: new Map(),
+                kecamatan: new Map()
+            };
+
+            for (let i = 0; i < geoRecords.length; i++) {
+                const rec = geoRecords[i];
+                for (let f = 0; f < filterDefs.length; f++) {
+                    const key = filterDefs[f].key;
+                    const rawLabel = rec.geo[key];
+                    if (!rawLabel) continue;
+                    if (!siteMatchesAreaFilter(rec.geo, mapAreaFilters, key)) continue;
+                    const keyUp = rawLabel.toUpperCase();
+                    let meta = buckets[key].get(keyUp);
+                    if (!meta) {
+                        meta = { label: rawLabel, total: 0, alarm: 0 };
+                        buckets[key].set(keyUp, meta);
+                    }
+                    meta.total++;
+                    if (rec.isAlarm) meta.alarm++;
+                }
+            }
+
+            // Pastikan pilihan lama tetap valid (jika tidak ada di opsi baru, reset ke kosong)
+            let sigParts = [];
+            for (let f = 0; f < filterDefs.length; f++) {
+                const { key } = filterDefs[f];
+                if (mapAreaFilters[key] && !buckets[key].has(mapAreaFilters[key])) {
+                    mapAreaFilters[key] = "";
+                }
+                const arr = Array.from(buckets[key].entries())
+                    .sort((a, b) => a[0].localeCompare(b[0], "id"))
+                    .map(([k, m]) => `${k}:${m.total}:${m.alarm}`);
+                sigParts.push(`${key}=[${mapAreaFilters[key]}|${arr.join(",")}]`);
+            }
+
+            const nextSig = sigParts.join(";;");
+            if (nextSig !== lastAreaFilterOptionsSig) {
+                lastAreaFilterOptionsSig = nextSig;
+                for (let f = 0; f < filterDefs.length; f++) {
+                    const def = filterDefs[f];
+                    syncAreaFilterSelectUi(def.id, def.defaultLabel, buckets[def.key], mapAreaFilters[def.key]);
+                }
+            }
+
+            const resetBtn = document.getElementById("btnResetAreaFilters");
+            if (resetBtn) {
+                const active = hasAnyActiveAreaFilter();
+                resetBtn.classList.toggle("hidden", !active);
+                resetBtn.classList.toggle("inline-flex", active);
+            }
+
+            const sourceHint = document.getElementById("mapFilterSourceHint");
+            if (sourceHint) {
+                const clusterSrc = dapotHasDedicatedClusterCol ? "Cluster: Dapot" : "Cluster: Alarm/Team";
+                const kotaSrc = dapotHasDedicatedKotaCol ? "Kota: Kolom Dapot" : "Kota: Auto Kab";
+                sourceHint.innerText = `${clusterSrc} • ${kotaSrc}`;
+            }
+        }
+
+        function onAreaFilterChange(changedKey) {
+            const idMap = {
+                kabupaten: "filterKabupaten",
+                cluster: "filterCluster",
+                kota: "filterKota",
+                kecamatan: "filterKecamatan"
+            };
+            const el = document.getElementById(idMap[changedKey]);
+            const val = el ? String(el.value || "").trim().toUpperCase() : "";
+            mapAreaFilters[changedKey] = val;
+
+            // Jika kolom Kota berasal dari pemisahan kolom Kabupaten, hindari konflik silang
+            if (!dapotHasDedicatedKotaCol && val) {
+                if (changedKey === "kabupaten" && mapAreaFilters.kota) {
+                    mapAreaFilters.kota = "";
+                } else if (changedKey === "kota" && mapAreaFilters.kabupaten) {
+                    mapAreaFilters.kabupaten = "";
+                }
+            }
+
+            // Saat ganti Kabupaten/Kota/Cluster, reset Kecamatan jika di luar cakupan baru
+            if (changedKey !== "kecamatan" && mapAreaFilters.kecamatan) {
+                const checkSites = cachedDapotParsed?.sites || [];
+                const stillExists = checkSites.some(s => {
+                    const entry = markerRegistryByKey[s.key];
+                    const geo = resolveSiteGeoFields(s, entry?.statusInfo || null);
+                    return siteMatchesAreaFilter(geo, mapAreaFilters);
+                });
+                if (!stillExists) {
+                    mapAreaFilters.kecamatan = "";
+                }
+            }
+
+            lastAreaFilterOptionsSig = "";
+            filterAndRenderMarkers(false, true);
+        }
+
+        function resetMapAreaFilters(opts = {}) {
+            mapAreaFilters = { kabupaten: "", cluster: "", kota: "", kecamatan: "" };
+            lastAreaFilterOptionsSig = "";
+            ["filterKabupaten", "filterCluster", "filterKota", "filterKecamatan"].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = "";
+                    el.classList.remove("is-active");
+                }
+            });
+            filterAndRenderMarkers(true, false);
+            if (!opts.skipFly && typeof map !== "undefined" && map) {
+                map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, speed: 1.3, essential: true });
+            }
+        }
+
+        function ensureSiteMarkerMounted(entry) {
+            if (!entry || !entry.site) return null;
+            const { site } = entry;
+
+            if (!entry.el) {
+                const el = document.createElement("div");
+                el.className = "cursor-pointer select-none";
+                el.style.zIndex = "1";
+
+                el.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    if (activeSiteDetailPopup && activeSiteDetailPopup !== entry.popup) {
+                        activeSiteDetailPopup.remove();
+                    }
+                    if (!entry.popup) {
+                        entry.popup = new maplibregl.Popup({ offset: 12 });
+                    }
+                    entry.popup
+                        .setLngLat([site.lng, site.lat])
+                        .setHTML(buildSitePopupHtml(site, entry.statusInfo))
+                        .addTo(map);
+                    activeSiteDetailPopup = entry.popup;
+                });
+                entry.el = el;
+            }
+
+            if (!entry.marker) {
+                entry.marker = new maplibregl.Marker({ element: entry.el, anchor: "center" })
+                    .setLngLat([site.lng, site.lat]);
+                activeMarkers.push(entry.marker);
+                entry.isMounted = false;
+            }
+
+            if (!entry.isMounted) {
+                entry.marker.addTo(map);
+                entry.isMounted = true;
+            }
+
+            if (entry.el.style.display === "none") {
+                entry.el.style.display = "";
+            }
+            return entry;
+        }
+
         function flyToSiteFromTable(rawSiteId) {
             if (!hasValidValue(rawSiteId)) return;
             const entry = findSiteEntryBySiteId(rawSiteId);
@@ -3775,9 +4149,8 @@
             }
 
             const { site } = entry;
-            if (entry.el.style.display === "none") {
-                entry.el.style.display = "";
-            }
+            ensureSiteMarkerMounted(entry);
+
             if (!entry.visualSig) {
                 entry.visualSig = getMarkerVisualSignature(entry.statusInfo);
                 entry.el.innerHTML = createMarkerInnerHtml(site, entry.statusInfo, entry.labelPosClass);
@@ -3811,52 +4184,28 @@
             });
         }
 
-        function filterAndRenderMarkers(lightweightOnly = false) {
+        function filterAndRenderMarkers(lightweightOnly = false, fitToArea = false) {
             if (!cachedDapotParsed || !Array.isArray(cachedDapotParsed.sites)) return;
 
             const sites = cachedDapotParsed.sites;
             const searchQuery = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
             const { exactLookup, fallbackLookup } = buildSiteStatusLookup();
 
+            // Registrasi metadata ringan dulu tanpa membuat DOM marker di awal
             if (Object.keys(markerRegistryByKey).length === 0 && sites.length > 0) {
                 const labelPositions = computeFastLabelPositions(sites);
                 for (let i = 0; i < sites.length; i++) {
                     const site = sites[i];
-                    const el = document.createElement("div");
-                    el.className = "cursor-pointer select-none";
-                    el.style.zIndex = "1";
-
-                    const marker = new maplibregl.Marker({ element: el, anchor: "center" })
-                        .setLngLat([site.lng, site.lat])
-                        .addTo(map);
-
-                    const entry = {
+                    markerRegistryByKey[site.key] = {
                         site,
-                        el,
-                        marker,
+                        el: null,
+                        marker: null,
+                        isMounted: false,
                         popup: null,
                         statusInfo: null,
                         visualSig: "",
                         labelPosClass: labelPositions[i]
                     };
-
-                    el.addEventListener("click", (ev) => {
-                        ev.stopPropagation();
-                        if (activeSiteDetailPopup && activeSiteDetailPopup !== entry.popup) {
-                            activeSiteDetailPopup.remove();
-                        }
-                        if (!entry.popup) {
-                            entry.popup = new maplibregl.Popup({ offset: 12 });
-                        }
-                        entry.popup
-                            .setLngLat([site.lng, site.lat])
-                            .setHTML(buildSitePopupHtml(site, entry.statusInfo))
-                            .addTo(map);
-                        activeSiteDetailPopup = entry.popup;
-                    });
-
-                    markerRegistryByKey[site.key] = entry;
-                    activeMarkers.push(marker);
                 }
             }
 
@@ -3865,6 +4214,11 @@
             let gensetRunCount = 0;
             let matchedSingleSite = null;
             let visibleMatchCount = 0;
+            let areaTotalMatch = 0;
+            let areaAlarmMatch = 0;
+
+            const geoRecords = new Array(sites.length);
+            const boundsSitesForFit = [];
 
             for (let i = 0; i < sites.length; i++) {
                 const site = sites[i];
@@ -3883,16 +4237,38 @@
 
                 entry.statusInfo = statusInfo;
                 const isAlarm = Boolean(statusInfo && statusInfo.hasAlarm);
+                const geo = resolveSiteGeoFields(site, statusInfo);
+                geoRecords[i] = { site, geo, isAlarm };
+
                 if (isAlarm) totalAlarmCount++;
                 if (statusInfo && statusInfo.statusType === "genset-running") gensetRunCount++;
+            }
 
-                let isVisible = true;
-                if (currentMode === "alarm" && !isAlarm) {
-                    isVisible = false;
+            // Update opsi dropdown secara dinamis (cascading Kabupaten / Cluster / Kota / Kecamatan)
+            updateAreaFilterDropdowns(geoRecords.filter(Boolean));
+
+            const areaActive = hasAnyActiveAreaFilter();
+
+            for (let i = 0; i < sites.length; i++) {
+                const rec = geoRecords[i];
+                if (!rec) continue;
+                const { site, geo, isAlarm } = rec;
+                const entry = markerRegistryByKey[site.key];
+                const statusInfo = entry.statusInfo;
+
+                const passArea = siteMatchesAreaFilter(geo, mapAreaFilters);
+                if (passArea) {
+                    areaTotalMatch++;
+                    if (isAlarm) areaAlarmMatch++;
                 }
-                if (isVisible && searchQuery) {
-                    const hay = `${site.siteId} ${site.siteName} ${site.kabupaten} ${statusInfo?.pic || ""}`.toUpperCase();
-                    if (!hay.includes(searchQuery)) {
+
+                let isVisible = passArea;
+                if (isVisible) {
+                    // Pencarian menembus mode Site Alarm sehingga site normal tetap bisa dicari langsung
+                    if (searchQuery) {
+                        const hay = `${site.siteId} ${site.siteName} ${geo.kabupaten} ${geo.kota} ${geo.kecamatan} ${geo.cluster} ${statusInfo?.pic || ""}`.toUpperCase();
+                        isVisible = hay.includes(searchQuery);
+                    } else if (currentMode === "alarm" && !isAlarm) {
                         isVisible = false;
                     }
                 }
@@ -3901,9 +4277,9 @@
                     visibleMatchCount++;
                     matchedSingleSite = site;
                     if (isAlarm) visibleAlarmCount++;
-                    if (entry.el.style.display === "none") {
-                        entry.el.style.display = "";
-                    }
+                    if (fitToArea && areaActive) boundsSitesForFit.push(site);
+
+                    ensureSiteMarkerMounted(entry);
                     entry.el.style.zIndex = isAlarm ? "10" : "1";
 
                     const nextSig = getMarkerVisualSignature(statusInfo);
@@ -3912,8 +4288,9 @@
                         entry.el.innerHTML = createMarkerInnerHtml(site, statusInfo, entry.labelPosClass);
                     }
                 } else {
-                    if (entry.el.style.display !== "none") {
-                        entry.el.style.display = "none";
+                    if (entry.marker && entry.isMounted) {
+                        entry.marker.remove();
+                        entry.isMounted = false;
                     }
                 }
             }
@@ -3924,6 +4301,7 @@
             const kpiAlarmPct = document.getElementById("kpiAlarmPct");
             const kpiGenset = document.getElementById("kpiGensetRun");
             const mapBadge = document.getElementById("mapAlarmBadge");
+            const filterBadge = document.getElementById("mapFilterCountBadge");
 
             if (kpiTotal) kpiTotal.innerText = sites.length.toLocaleString("id-ID");
             if (kpiRowsInfo) {
@@ -3940,7 +4318,42 @@
             if (kpiGenset) kpiGenset.innerText = gensetRunCount.toLocaleString("id-ID");
             if (mapBadge) mapBadge.innerText = `${visibleAlarmCount} ALARM PETA`;
 
-            if (!lightweightOnly && searchQuery && visibleMatchCount === 1 && matchedSingleSite) {
+            if (filterBadge) {
+                if (areaActive || searchQuery) {
+                    if (currentMode === "alarm" && !searchQuery && visibleMatchCount === 0 && areaTotalMatch > 0) {
+                        filterBadge.innerText = `0 alarm / ${areaTotalMatch.toLocaleString("id-ID")} site (klik "Semua Site")`;
+                    } else {
+                        filterBadge.innerText = `${visibleMatchCount.toLocaleString("id-ID")} tampil (${areaAlarmMatch} alarm / ${areaTotalMatch.toLocaleString("id-ID")} site)`;
+                    }
+                } else if (currentMode === "alarm") {
+                    filterBadge.innerText = `${visibleMatchCount.toLocaleString("id-ID")} alarm tampil • ${sites.length.toLocaleString("id-ID")} total site`;
+                } else {
+                    filterBadge.innerText = `${visibleMatchCount.toLocaleString("id-ID")} / ${sites.length.toLocaleString("id-ID")} site tampil`;
+                }
+            }
+
+            if (fitToArea && areaActive && boundsSitesForFit.length > 0 && typeof map !== "undefined" && map) {
+                try {
+                    if (boundsSitesForFit.length === 1) {
+                        const s = boundsSitesForFit[0];
+                        map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 13.0), speed: 1.4, essential: true });
+                    } else {
+                        let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+                        for (let i = 0; i < boundsSitesForFit.length; i++) {
+                            const s = boundsSitesForFit[i];
+                            if (s.lng < minLng) minLng = s.lng;
+                            if (s.lng > maxLng) maxLng = s.lng;
+                            if (s.lat < minLat) minLat = s.lat;
+                            if (s.lat > maxLat) maxLat = s.lat;
+                        }
+                        if ((maxLng - minLng) < 0.001 && (maxLat - minLat) < 0.001) {
+                            map.flyTo({ center: [minLng, minLat], zoom: Math.max(map.getZoom(), 13.0), speed: 1.4, essential: true });
+                        } else {
+                            map.fitBounds([[minLng, minLat], [maxLng, maxLat]], { padding: 60, maxZoom: 13.5, duration: 650 });
+                        }
+                    }
+                } catch (_) {}
+            } else if (!lightweightOnly && searchQuery && visibleMatchCount === 1 && matchedSingleSite) {
                 map.flyTo({ center: [matchedSingleSite.lng, matchedSingleSite.lat], zoom: Math.max(map.getZoom(), 13.5), speed: 1.4 });
             }
         }
@@ -3949,7 +4362,7 @@
         function onMapSearchInput() {
             clearTimeout(mapSearchDebounceTimer);
             mapSearchDebounceTimer = setTimeout(() => {
-                filterAndRenderMarkers(false);
+                filterAndRenderMarkers(false, false);
                 renderImpactTable();
             }, 140);
         }
@@ -3961,12 +4374,18 @@
 
             if (mode === "all") {
                 if (btnAll) btnAll.className = "bg-blue-600 text-white border border-blue-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0";
-                if (btnAlarm) btnAlarm.className = "bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0";
+                if (btnAlarm) {
+                    btnAlarm.className = "bg-[#161f30]/80 hover:bg-rose-900/60 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0";
+                    btnAlarm.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1"></i> Site Alarm`;
+                }
             } else {
-                if (btnAlarm) btnAlarm.className = "bg-rose-600 text-white border border-rose-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0";
+                if (btnAlarm) {
+                    btnAlarm.className = "bg-rose-600 text-white border border-rose-500 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer shadow whitespace-nowrap shrink-0";
+                    btnAlarm.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-100 mr-1"></i> Site Alarm`;
+                }
                 if (btnAll) btnAll.className = "bg-[#161f30]/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[10.5px] 2xl:text-[11px] font-semibold px-2 2xl:px-2.5 py-1.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0";
             }
-            filterAndRenderMarkers(true);
+            filterAndRenderMarkers(true, hasAnyActiveAreaFilter());
         }
 
         function toggleLabels() {
@@ -4954,7 +5373,7 @@
             const searchEl = document.getElementById("searchInput");
             if (searchEl) searchEl.value = "";
             renderImpactTable(true);
-            filterAndRenderMarkers(true);
+            resetMapAreaFilters({ skipFly: true });
         }
 
         // ============================================================
@@ -5160,7 +5579,7 @@
                     updateInvalidCoordAlertBadge();
 
                     if (Object.keys(markerRegistryByKey).length !== parsedDapot.sites.length) {
-                        activeMarkers.forEach(m => m.remove());
+                        activeMarkers.forEach(m => { if (m) m.remove(); });
                         activeMarkers = [];
                         markerRegistryByKey = {};
                     }
@@ -5315,16 +5734,45 @@
     return all;
   }
 
+  // Deteksi aman kolom tambahan (Cluster & Kota) pada tabel DAPOT MASTER Supabase
+  function detectDapotExtraColumns(sampleRow) {
+    const keys = sampleRow ? Object.keys(sampleRow) : [];
+    const pickFirst = (regexList) => {
+      for (let i = 0; i < regexList.length; i++) {
+        const found = keys.find(k => regexList[i].test(k.trim()));
+        if (found) return found;
+      }
+      return null;
+    };
+    const clusterCol = pickFirst([
+      /^cluster$/i,
+      /^cluster[\s_]*(name|swfm|nop|branch)?$/i,
+      /cluster/i,
+      /^sub[\s_]*branch$/i,
+      /^branch$/i
+    ]);
+    const kotaCol = pickFirst([
+      /^kota$/i,
+      /^(kota|city)$/i,
+      /kab[\s_]*\/?[\s_]*kota|kota[\s_]*\/?[\s_]*kab/i,
+      /kota/i
+    ]);
+    return { keys, clusterCol, kotaCol };
+  }
+
   // Convert Supabase DAPOT MASTER rows -> exact format expected by parseDapotRows()
-  function mapDapotToLegacyMatrix(rows) {
-    const header = new Array(68).fill("");
+  function mapDapotToLegacyMatrix(rows, extraCols = null) {
+    const header = new Array(70).fill("");
     header[6] = "SiteID"; header[7] = "Site Name"; header[10] = "Class SWFM";
     header[16] = "Longitude"; header[17] = "Latitude"; header[19] = "Kecamatan";
     header[20] = "Kabupaten"; header[24] = "Site Owner"; header[25] = "Transport";
     header[34] = "Genset"; header[65] = "Type Battery"; header[67] = "BBT Estimasi";
+    header[68] = "Cluster"; header[69] = "Kota";
+    const cKey = extraCols?.clusterCol || null;
+    const kKey = extraCols?.kotaCol || null;
     const matrix = [header];
     (rows || []).forEach(r => {
-      const row = new Array(68).fill("");
+      const row = new Array(70).fill("");
       row[6]  = r["SiteID"] || r["Siteid"] || "";
       row[7]  = r["Site Name"] || "";
       row[10] = r["Class SWFM"] || "";
@@ -5337,6 +5785,8 @@
       row[34] = r["Genset"] || "";
       row[65] = r["Type Battery"] || "";
       row[67] = r["BBT Estimasi"] || "";
+      row[68] = cKey && r[cKey] != null ? String(r[cKey]).trim() : (r["Cluster"] || r["CLUSTER"] || "");
+      row[69] = kKey && r[kKey] != null ? String(r[kKey]).trim() : (r["Kota"] || r["KOTA"] || "");
       matrix.push(row);
     });
     return matrix;
@@ -5921,6 +6371,8 @@
     const localCache = (typeof loadDapotCacheFromLocal === "function") ? loadDapotCacheFromLocal(false) : null;
     if (!forceReloadDapot && localCache && !cachedDapotParsed) {
       cachedDapotParsed = localCache;
+      dapotHasDedicatedKotaCol = Boolean(localCache.hasDedicatedKotaCol);
+      dapotHasDedicatedClusterCol = Boolean(localCache.hasDedicatedClusterCol);
       lastInvalidCoordRows = localCache.invalidCoordRows || [];
       if (typeof updateInvalidCoordAlertBadge === "function") updateInvalidCoordAlertBadge();
       if (typeof filterAndRenderMarkers === "function") filterAndRenderMarkers(true);
@@ -5930,23 +6382,52 @@
     }
 
     const needDapot = forceReloadDapot || !localCache;
-    const dapotSelect = '"Siteid","SiteID","Site Name","Class SWFM","Longitude","Latitude","Kecamatan","Kabupaten","Site Owner","Transport","Genset","Type Battery","BBT Estimasi"';
+    const baseDapotCols = [
+      "Siteid", "SiteID", "Site Name", "Class SWFM", "Longitude", "Latitude",
+      "Kecamatan", "Kabupaten", "Site Owner", "Transport", "Genset", "Type Battery", "BBT Estimasi"
+    ];
 
-    const [dapotRows] = await Promise.all([
-      needDapot ? fetchAllRows(SB_TABLES.DAPOT, dapotSelect, 1000) : Promise.resolve(null),
-      (!picDropdownConfig.loaded || forceReloadDapot) ? window.loadPicDropdownOptions() : Promise.resolve()
-    ]);
+    // Tarik live alarm paralel sejak detik pertama; dropdown PIC jalan non-blocking di background
+    const livePromise = window.refreshLiveSheetsOnly(false);
+    if (!picDropdownConfig.loaded || forceReloadDapot) {
+      window.loadPicDropdownOptions().catch(() => {});
+    }
+
+    let extraCols = { keys: [], clusterCol: null, kotaCol: null };
+    let dapotRows = null;
+
+    if (needDapot) {
+      try {
+        const probeRes = await sb.from(SB_TABLES.DAPOT).select("*").limit(1);
+        if (!probeRes.error && Array.isArray(probeRes.data) && probeRes.data.length > 0) {
+          extraCols = detectDapotExtraColumns(probeRes.data[0]);
+        }
+      } catch (_) {}
+
+      const availableSet = new Set(extraCols.keys);
+      const safeCols = extraCols.keys.length > 0
+        ? baseDapotCols.filter(c => availableSet.has(c))
+        : baseDapotCols.slice();
+      if (extraCols.clusterCol && !safeCols.includes(extraCols.clusterCol)) safeCols.push(extraCols.clusterCol);
+      if (extraCols.kotaCol && !safeCols.includes(extraCols.kotaCol)) safeCols.push(extraCols.kotaCol);
+
+      const dapotSelect = safeCols.map(c => `"${c}"`).join(",");
+      dapotRows = await fetchAllRows(SB_TABLES.DAPOT, dapotSelect, 1000);
+    }
 
     if (Array.isArray(dapotRows) && dapotRows.length > 0) {
-      const dapotMatrix = mapDapotToLegacyMatrix(dapotRows);
+      dapotHasDedicatedClusterCol = Boolean(extraCols.clusterCol);
+      dapotHasDedicatedKotaCol = Boolean(extraCols.kotaCol);
+      const dapotMatrix = mapDapotToLegacyMatrix(dapotRows, extraCols);
       const parsedDapot = parseDapotRows(dapotMatrix);
       if (parsedDapot.sites.length > 0) {
         cachedDapotParsed = parsedDapot;
         lastInvalidCoordRows = parsedDapot.invalidCoordRows;
+        lastAreaFilterOptionsSig = "";
         if (typeof saveDapotCacheToLocal === "function") saveDapotCacheToLocal(parsedDapot);
         if (typeof updateInvalidCoordAlertBadge === "function") updateInvalidCoordAlertBadge();
         if (Object.keys(markerRegistryByKey).length !== parsedDapot.sites.length) {
-          activeMarkers.forEach(m => m.remove());
+          activeMarkers.forEach(m => { if (m) m.remove(); });
           activeMarkers = [];
           markerRegistryByKey = {};
         }
@@ -5954,7 +6435,7 @@
       }
     }
 
-    await window.refreshLiveSheetsOnly(false);
+    await livePromise;
 
     const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(2);
     if (statusEl) {
