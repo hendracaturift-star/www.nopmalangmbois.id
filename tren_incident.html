@@ -1748,9 +1748,21 @@
       mainsTrendLineChart = mkTrend("mainsTrendLineChart", "Total Mains Fail", "#fb923c", "rgba(249,115,22,0.08)");
 
       hydrateFromLocalSnapshot();
-      loadLiveDashboardData(true);
-      setInterval(() => { if (document.visibilityState === "visible") loadLiveDashboardData(false); }, LIVE_POLL_INTERVAL_MS);
-    });
+      let __livePollBusy = false;
+async function runSafeLivePoll(forceDapot = false) {
+  if (__livePollBusy) return;
+  __livePollBusy = true;
+  try {
+    await loadLiveDashboardData(forceDapot);
+  } finally {
+    __livePollBusy = false;
+  }
+}
+
+runSafeLivePoll(true);
+setInterval(() => {
+  if (document.visibilityState === "visible") runSafeLivePoll(false);
+}, LIVE_POLL_INTERVAL_MS);
 
     // ==========================================
     // PATCH v6: ROOT CAUSE DOWN-ONLY (SPESIAL CASE -> KATEGORI, NAMA TEAM / KOSONG -> POWER)
