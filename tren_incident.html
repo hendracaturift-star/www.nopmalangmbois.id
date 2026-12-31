@@ -1307,8 +1307,8 @@
     function extractSummaryCellsOP(allRows) {
       let resDown = parseCellIntValue(allRows?.[1]?.[14]), resMainsFail = parseCellIntValue(allRows?.[3]?.[14]);
       let resCellDown = parseCellIntValue(allRows?.[5]?.[14]), resGenset = parseCellIntValue(allRows?.[7]?.[14]);
-      let resTotalTeam = parseCellIntValue(allRows?.[1]?.[15]), resOtw = parseCellIntValue(allRows?.[3]?.[15]);
-      let resOnsite = parseCellIntValue(allRows?.[5]?.[15]), resTelkom = parseCellIntValue(allRows?.[7]?.[15]);
+      let resTotalTeam = parseCellIntValue(allRows?.[2]?.[15]), resOtw = parseCellIntValue(allRows?.[4]?.[15]);
+      let resOnsite = parseCellIntValue(allRows?.[6]?.[15]), resTelkom = parseCellIntValue(allRows?.[8]?.[15]);
       const rootCauseItems = [];
       let hasRootCauseBlock = false;
       for (let r = 10; r < Math.min(allRows.length, 18); r++) {
