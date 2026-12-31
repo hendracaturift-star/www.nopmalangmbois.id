@@ -1179,13 +1179,6 @@
                 </div>
 
                 <div class="geo-filter-group">
-                    <label for="filterKota" class="geo-filter-label">Kota</label>
-                    <select id="filterKota" onchange="onAreaFilterChange('kota')" class="geo-filter-select">
-                        <option value="">Semua Kota</option>
-                    </select>
-                </div>
-
-                <div class="geo-filter-group">
                     <label for="filterKecamatan" class="geo-filter-label">Kecamatan</label>
                     <select id="filterKecamatan" onchange="onAreaFilterChange('kecamatan')" class="geo-filter-select">
                         <option value="">Semua Kecamatan</option>
@@ -1193,7 +1186,7 @@
                 </div>
 
                 <button type="button" onclick="resetMapAreaFilters()" id="btnResetAreaFilters"
-                    title="Reset filter Kabupaten, Cluster, Kota, dan Kecamatan"
+                    title="Reset filter Kabupaten, Cluster, dan Kecamatan"
                     class="hidden bg-rose-950/70 hover:bg-rose-800/80 text-rose-200 border border-rose-500/45 text-[10.5px] font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer items-center gap-1 whitespace-nowrap shrink-0">
                     <i class="fa-solid fa-rotate-left text-[9.5px]"></i>
                     <span>Reset Filter</span>
@@ -3908,30 +3901,15 @@
 
         function resolveSiteGeoFields(site, statusInfo) {
             const kabRaw = isValidGeoLabel(site?.kabupaten) ? String(site.kabupaten).trim() : "";
-            const kotaRaw = isValidGeoLabel(site?.kota) ? String(site.kota).trim() : "";
             const kecRaw = isValidGeoLabel(site?.kecamatan) ? String(site.kecamatan).trim() : "";
             const clusterDapot = isValidGeoLabel(site?.cluster) ? String(site.cluster).trim() : "";
             const clusterLive = isValidGeoLabel(statusInfo?.cluster) ? String(statusInfo.cluster).trim() : "";
 
-            let kabupaten = "";
-            let kota = "";
-
-            if (dapotHasDedicatedKotaCol || kotaRaw) {
-                kabupaten = kabRaw;
-                kota = kotaRaw;
-            } else if (kabRaw) {
-                if (/\bKOTA\b/i.test(kabRaw)) {
-                    kota = kabRaw;
-                } else {
-                    kabupaten = kabRaw;
-                }
-            }
-
             return {
-                kabupaten,
-                kota,
+                kabupaten: kabRaw,
+                kota: "",
                 kecamatan: kecRaw,
-                cluster: clusterDapot || clusterLive
+                cluster: dapotHasDedicatedClusterCol ? clusterDapot : (clusterDapot || clusterLive)
             };
         }
 
@@ -3977,7 +3955,6 @@
             const filterDefs = [
                 { key: "kabupaten", id: "filterKabupaten", defaultLabel: "Semua Kabupaten" },
                 { key: "cluster", id: "filterCluster", defaultLabel: "Semua Cluster" },
-                { key: "kota", id: "filterKota", defaultLabel: "Semua Kota" },
                 { key: "kecamatan", id: "filterKecamatan", defaultLabel: "Semua Kecamatan" }
             ];
 
@@ -4037,9 +4014,8 @@
 
             const sourceHint = document.getElementById("mapFilterSourceHint");
             if (sourceHint) {
-                const clusterSrc = dapotHasDedicatedClusterCol ? "Cluster: Dapot" : "Cluster: Alarm/Team";
-                const kotaSrc = dapotHasDedicatedKotaCol ? "Kota: Kolom Dapot" : "Kota: Auto Kab";
-                sourceHint.innerText = `${clusterSrc} • ${kotaSrc}`;
+                const clusterSrc = dapotHasDedicatedClusterCol ? "Cluster: FOP & MS Sept" : "Cluster: Alarm/Team";
+                sourceHint.innerText = `${clusterSrc} • Kab/Kota: Dapot`;
             }
         }
 
@@ -4047,7 +4023,6 @@
             const idMap = {
                 kabupaten: "filterKabupaten",
                 cluster: "filterCluster",
-                kota: "filterKota",
                 kecamatan: "filterKecamatan"
             };
             const el = document.getElementById(idMap[changedKey]);
@@ -4083,7 +4058,7 @@
         function resetMapAreaFilters(opts = {}) {
             mapAreaFilters = { kabupaten: "", cluster: "", kota: "", kecamatan: "" };
             lastAreaFilterOptionsSig = "";
-            ["filterKabupaten", "filterCluster", "filterKota", "filterKecamatan"].forEach(id => {
+            ["filterKabupaten", "filterCluster", "filterKecamatan"].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {
                     el.value = "";
@@ -5745,21 +5720,19 @@
       return null;
     };
     const clusterCol = pickFirst([
+      /^fop\s*&\s*ms\s*sept$/i,
+      /^fop\s*&\s*ms\b/i,
       /^cluster$/i,
       /^cluster[\s_]*(name|swfm|nop|branch)?$/i,
       /cluster/i,
       /^sub[\s_]*branch$/i,
       /^branch$/i
     ]);
-    const kotaCol = pickFirst([
-      /^kota$/i,
-      /^(kota|city)$/i,
-      /kab[\s_]*\/?[\s_]*kota|kota[\s_]*\/?[\s_]*kab/i,
-      /kota/i
-    ]);
+    // Kabupaten & Kota digabung memakai kolom "Kabupaten" di DAPOT MASTER
+    const kotaCol = null;
     return { keys, clusterCol, kotaCol };
   }
-
+    
   // Convert Supabase DAPOT MASTER rows -> exact format expected by parseDapotRows()
   function mapDapotToLegacyMatrix(rows, extraCols = null) {
     const header = new Array(70).fill("");
@@ -5785,8 +5758,8 @@
       row[34] = r["Genset"] || "";
       row[65] = r["Type Battery"] || "";
       row[67] = r["BBT Estimasi"] || "";
-      row[68] = cKey && r[cKey] != null ? String(r[cKey]).trim() : (r["Cluster"] || r["CLUSTER"] || "");
-      row[69] = kKey && r[kKey] != null ? String(r[kKey]).trim() : (r["Kota"] || r["KOTA"] || "");
+      row[68] = cKey && r[cKey] != null ? String(r[cKey]).trim() : (r["FOP & MS Sept"] || r["Cluster"] || r["CLUSTER"] || "");
+      row[69] = "";
       matrix.push(row);
     });
     return matrix;
