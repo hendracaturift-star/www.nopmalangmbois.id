@@ -1227,7 +1227,7 @@
             </div>
         
         <!-- Card 1: Tren Site Down (sparkline + live dari v_alarm_validation) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-1.5 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
     <span id="kpiTotalAlarm" class="hidden"></span>
     <span id="kpiAlarmPct" class="hidden"></span>
     <div class="flex items-center gap-3 min-w-0 shrink-0">
@@ -1253,7 +1253,7 @@
 </div>
 
 <!-- Card 2: Tren Mains Fail (sparkline + live dari v_alarm_validation) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-1.5 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
     <span id="kpiGensetRun" class="hidden"></span>
     <div class="flex items-center gap-3 min-w-0 shrink-0">
         <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center shadow-[0_0_16px_rgba(245,158,11,0.22)]">
@@ -7230,7 +7230,7 @@ function renderTrend30mBarPanel(containerId, rows, field, label, kabLabel, accen
 
     const headerHtml =
         `<div class="flex items-center justify-between gap-2 text-[8.5px] leading-none uppercase tracking-wider text-slate-500 mb-[3px]">` +
-            `<span class="truncate">3 Jam (30m)</span>` +
+            `<span class="truncate">4 Jam (30m)</span>` +
             `<span class="text-slate-400 font-semibold truncate">${escTrend30m(kabLabel)}</span>` +
         `</div>`;
 
@@ -7302,7 +7302,7 @@ async function loadAlarmTrend30mBars(kabFilterOverride) {
             .select("slot_key, kabupaten, site_down, mains_fail")
             .eq("kabupaten", kab)
             .order("slot_key", { ascending: false })
-            .limit(6);
+            .limit(8);
 
         if (reqId !== trend30mReqSeq) return;
         if (error) {
