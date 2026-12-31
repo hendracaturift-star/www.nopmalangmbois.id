@@ -1244,7 +1244,7 @@
     </div>
 
     <!-- Bar 3 jam terakhir (6 x 30m) dari alarm_trend_30m -->
-    <div id="trendSiteDownBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
+    <div id="trendSiteDownBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3"></div>
 
     <div class="flex flex-col items-end shrink-0">
         <div id="trendSiteDownChart" class="w-28 cursor-crosshair" style="height:36px"></div>
@@ -1269,7 +1269,7 @@
     </div>
 
     <!-- Bar 3 jam terakhir (6 x 30m) dari alarm_trend_30m -->
-    <div id="trendMainsFailBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
+    <div id="trendMainsFailBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3"></div>
 
     <div class="flex flex-col items-end shrink-0">
         <div id="trendMainsFailChart" class="w-28 cursor-crosshair" style="height:36px"></div>
@@ -7258,7 +7258,7 @@ function renderTrend30mBarPanel(containerId, rows, field, label, kabLabel, accen
         return (
             `<div class="flex items-center gap-1.5 h-[11px] text-[9px] 2xl:text-[9.5px] leading-none tabular-nums" title="${escTrend30m(tip)}">` +
                 `<span class="w-[29px] shrink-0 ${timeCls}">${escTrend30m(hhmm)}</span>` +
-                `<div class="flex-1 h-[6px] rounded-full bg-slate-800/80 overflow-hidden">` +
+                `<div class="flex-1 h-[6px] rounded-full overflow-hidden">` +
                     `<div class="h-full rounded-full transition-all duration-300 ${barCls}" style="width:${pct}%"></div>` +
                 `</div>` +
                 `<span class="w-[18px] text-right shrink-0 ${valCls}">${val}</span>` +
