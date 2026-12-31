@@ -2245,10 +2245,10 @@
 
     // WAJIB DESC agar yang diambil adalah 48 slot TERBARU (bukan 48 terlama)
     const { data, error } = await sb
-      .from("v_alarm_log_chart")
-      .select("id,logged_at_wib,label_waktu,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,source")
-      .order("logged_at_wib", { ascending: false })
-      .order("id", { ascending: false })
+      .from("alarm_trend_30m")
+      .select("id,slot_key,captured_at_wib,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,mf_diamond,mf_platinum,mf_gold,mf_silver,mf_bronze,source")
+      .eq("kabupaten", "ALL")
+      .order("slot_key", { ascending: false })
       .limit(48);
 
     if (error || !Array.isArray(data) || data.length === 0) return;
@@ -2258,7 +2258,7 @@
     // Karena urutan DESC (terbaru dulu), simpan baris PERTAMA untuk tiap slot 30m
     const bySlot = new Map();
     data.forEach((row) => {
-      const slotKey = toWibSlotKey30m(row.logged_at_wib);
+      const slotKey = row.slot_key || toWibSlotKey30m(row.captured_at_wib);
       if (!slotKey || bySlot.has(slotKey)) return;
       bySlot.set(slotKey, row);
     });
@@ -2284,7 +2284,7 @@
         },
         mains: {
           total: Number(row.mains_fail) || 0,
-          Diamond: 0, Platinum: 0, Gold: 0, Silver: 0, Bronze: 0,
+          Diamond: Number(row.mf_diamond) || 0, Platinum: Number(row.mf_platinum) || 0, Gold: Number(row.mf_gold) || 0, Silver: Number(row.mf_silver) || 0, Bronze: Number(row.mf_bronze) || 0,
           sites: "",
           rootCause: ""
         }
