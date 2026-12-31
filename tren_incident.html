@@ -1224,15 +1224,36 @@
         else if (k.includes("GENSET")) cGenset += n;
       });
       const teams = Array.isArray(teamMasterRows) ? teamMasterRows : [];
-      const uniqueClusters = new Set(teams.map(t => String(t["CLUSTER"] ?? "").trim().replace(/\s+/g, " ").toUpperCase()).filter(c => c && !/(^|[^A-Z0-9])MS([^A-Z0-9]|$)/.test(c)));
-      const totalTeam = uniqueClusters.size;
-      let otw = 0, onsite = 0, telkom = 0;
+      const clusterSet = new Set();
+      const teamSet = new Set();
+      let otw = 0, onsite = 0, telkom = 0, explicitTotal = 0;
       teams.forEach(t => {
-        const st = String(t["Status"] || "").toUpperCase();
-        if (st.includes("ONSITE") || st.includes("BACKUP")) onsite++;
-        else if (st.includes("PERJALANAN") || st.includes("OTW")) otw++;
-        else if (st.includes("TELKOM")) telkom++;
+        if (!t || typeof t !== "object") return;
+        const team = String(t["TEAM"] ?? t["team"] ?? "").trim();
+        const pic = String(t["PIC"] ?? t["pic"] ?? "").trim();
+        const status = String(t["Status"] ?? t["status"] ?? "").trim();
+        const cluster = String(t["CLUSTER"] ?? t["cluster"] ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+        const siteId = String(t["Site ID"] ?? t["site_id"] ?? "").trim();
+
+        if (cluster === "TOTAL TEAM" || team.toUpperCase() === "TOTAL TEAM") {
+          const n = parseInt(String(siteId || status || "0").replace(/\D/g, ""), 10);
+          if (!isNaN(n) && n > explicitTotal) explicitTotal = n;
+          return;
+        }
+        if (!team && !pic && !status && !cluster && !siteId) return;
+
+        if (cluster && !/(^|[^A-Z0-9])MS([^A-Z0-9]|$)/.test(cluster)) {
+          clusterSet.add(cluster);
+        } else if (team) {
+          teamSet.add(team.toUpperCase());
+        }
+
+        const s = status.toUpperCase(), p = pic.toUpperCase(), tmUp = team.toUpperCase();
+        if (s.includes("TELKOM") || p.includes("TELKOM") || tmUp.includes("TELKOM")) telkom++;
+        else if (s.includes("ONSITE") || s.includes("BACKUP")) onsite++;
+        else if (s.includes("PERJALANAN") || s.includes("OTW") || s.includes("ON THE WAY")) otw++;
       });
+      const totalTeam = explicitTotal > 0 ? explicitTotal : (clusterSet.size > 0 ? clusterSet.size : teamSet.size);
       const activeRows = Array.isArray(vRows) ? vRows.slice() : [];
       const siteClassMap = {};
       const rcMap = {};
@@ -1473,14 +1494,20 @@
         const needDapot = forceDapotRefresh || !cachedDapotMeta || (Date.now() - cachedDapotFetchedAt >= DAPOT_CACHE_TTL_MS);
         const dapotCols = '"Siteid","SiteID","Site Name","Class SWFM","Longitude","Latitude","Kecamatan","Kabupaten","Site Owner","Transport","Genset","Type Battery","BBT Estimasi"';
 
-        const [dapotRows, vUtRes, tmRes, valRes, trendRes] = await Promise.all([
+        const [dapotRows, vUtRes, tmRes, valRes, trendRes, scRes] = await Promise.all([
           needDapot ? fetchAllSbRows(SB_TABLES.DAPOT, dapotCols, 1000) : Promise.resolve(null),
           sb.from(SB_TABLES.V_UPDATE_TEAM).select("*"),
-          sb.from(SB_TABLES.UPDATE_TEAM).select('"no_urut","TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
+          sb.from(SB_TABLES.UPDATE_TEAM).select("*"),
           sb.from(SB_TABLES.V_ALARM_VALIDATION).select("*"),
-          sb.from(SB_TABLES.V_ALARM_LOG_CHART).select("id, logged_at_wib, label_waktu, site_down, mains_fail").order("logged_at_wib", { ascending: false }).order("id", { ascending: false }).limit(24)
+          sb.from("alarm_trend_30m").select("id,slot_key,captured_at_wib,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,mf_diamond,mf_platinum,mf_gold,mf_silver,mf_bronze,source").eq("kabupaten", "ALL").order("slot_key", { ascending: false }).limit(48),
+          sb.from(SB_TABLES.SPESIAL_CASE).select("*")
         ]);
-
+    
+        if (scRes && !scRes.error && Array.isArray(scRes.data)) {
+          spesialCaseRowsCache = scRes.data;
+          window.spesialCaseRowsCache = scRes.data;
+        }  
+        
         if (Array.isArray(dapotRows) && dapotRows.length > 0) {
           cachedDapotMeta = buildDapotMetadata(mapDapotSbToMatrix(dapotRows));
           cachedDapotFetchedAt = Date.now();
@@ -1490,7 +1517,9 @@
         const updateData = buildUpdateTeamAlarmList(utMatrix);
 
         dapotSitesList = safeDapotMeta.sitesList;
-        teamSummary = updateData.teamStats;
+        if (tmRes && !tmRes.error && Array.isArray(tmRes.data) && tmRes.data.length > 0) {
+          teamSummary = updateData.teamStats;
+        }
         sheetKpiSummary = updateData.kpiCells;
 
         const kabSet = new Set(safeDapotMeta.kabList || []);
@@ -1517,15 +1546,49 @@
           };
         });
 
-        if (trendRes && Array.isArray(trendRes.data) && trendRes.data.length > 0) {
+        if (trendRes && !trendRes.error && Array.isArray(trendRes.data) && trendRes.data.length > 0) {
           hasServerTrendLog = true;
-          trendRes.data.slice().reverse().forEach(r => {
-            const slotKey = normalizeSheetSlotKey(r.logged_at_wib) || String(r.label_waktu || "").trim();
-            if (!slotKey) return;
+          Object.keys(trendHistoryStore).forEach(k => {
+            if (k.endsWith("|ALL")) delete trendHistoryStore[k];
+          });
+          const bySlot = new Map();
+          trendRes.data.forEach(row => {
+            const rawTs = String(row.captured_at_wib || "").replace("T", " ").trim();
+            const m = rawTs.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2})/);
+            const fallbackSlot = m ? `${m[1]} ${m[2]}:${Number(m[3]) < 30 ? "00" : "30"}` : "";
+            const slotKey = row.slot_key || fallbackSlot;
+            if (!slotKey || bySlot.has(slotKey)) return;
+            bySlot.set(slotKey, row);
+          });
+          const sortedSlots = Array.from(bySlot.keys()).sort().slice(-16);
+          sortedSlots.forEach(slotKey => {
+            const row = bySlot.get(slotKey);
+            const labelMatch = String(slotKey).match(/^\d{4}-\d{2}-\d{2}\s+(\d{2}:\d{2})$/);
             trendHistoryStore[`${slotKey}|ALL`] = {
-              source: "sheet",
-              down: { total: Number(r.site_down) || 0, Diamond: 0, Platinum: 0, Gold: 0, Silver: 0, Bronze: 0, sites: "", rootCause: "" },
-              mains: { total: Number(r.mains_fail) || 0, Diamond: 0, Platinum: 0, Gold: 0, Silver: 0, Bronze: 0, sites: "", rootCause: "" }
+              slotKey,
+              label: labelMatch ? labelMatch[1] : slotKey,
+              kab: "ALL",
+              source: row.source || "server_log",
+              down: {
+                total: Number(row.site_down) || 0,
+                Diamond: Number(row.sd_diamond) || 0,
+                Platinum: Number(row.sd_platinum) || 0,
+                Gold: Number(row.sd_gold) || 0,
+                Silver: Number(row.sd_silver) || 0,
+                Bronze: Number(row.sd_bronze) || 0,
+                sites: "",
+                rootCause: ""
+              },
+              mains: {
+                total: Number(row.mains_fail) || 0,
+                Diamond: Number(row.mf_diamond) || 0,
+                Platinum: Number(row.mf_platinum) || 0,
+                Gold: Number(row.mf_gold) || 0,
+                Silver: Number(row.mf_silver) || 0,
+                Bronze: Number(row.mf_bronze) || 0,
+                sites: "",
+                rootCause: ""
+              }
             };
           });
           saveLocalTrendCache();
@@ -1730,14 +1793,13 @@
       document.getElementById("teamIdle").textContent = teamSummary.idle;
       document.getElementById("teamTelkomBadge").textContent = `Telkom: ${teamSummary.telkom}`;
 
-      const rcItems = (kabFilter === "ALL" && sheetKpiSummary.hasRootCauseTable)
-        ? sheetKpiSummary.rootCauseTable.filter(x => x.count > 0).sort((a, b) => b.count - a.count)
-        : Object.values(downSites.reduce((acc, s) => { const k = classifyRootCause(s); acc[k] = acc[k] || { label: k, count: 0 }; acc[k].count++; return acc; }, {})).sort((a, b) => b.count - a.count);
+      const rcPalette = ["#f97316", "#ef4444", "#eab308", "#38bdf8", "#c084fc", "#14b8a6"];
+      const rcItems = buildRootCauseDownExactLogic(spesialCaseRowsCache, downSites, kabFilter);
       const rcTotal = rcItems.reduce((a, b) => a + b.count, 0);
       document.getElementById("donutRootTotal").textContent = rcTotal;
       document.getElementById("rootCauseLegendList").innerHTML = rcItems.length === 0
-        ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>${totalSites} (100%)</strong></div>`
-        : rcItems.map((it, i) => `<div class="legend-item"><span><i class="dot" style="background:${["#f97316","#ef4444","#eab308","#38bdf8","#c084fc"][i%5]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`).join("");
+        ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>0 (0%)</strong></div>`
+        : rcItems.map((it, i) => `<div class="legend-item"><span><i class="dot" style="background:${rcPalette[i % rcPalette.length]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`).join("");
       if (rootCauseChart) {
         const rcCounts = rcItems.map((x) => x.count);
         const upForRc = Math.max(0, totalSites - rcTotal);
@@ -1747,7 +1809,7 @@
         rootCauseChart.data.labels = ["Site UP", ...rcItems.map((x) => x.label)];
         rootCauseChart.data.datasets[0].backgroundColor = [
           "#10b981",
-          ...rcItems.map((_, i) => ["#f97316","#ef4444","#eab308","#38bdf8","#c084fc"][i % 5])
+          ...rcItems.map((_, i) => rcPalette[i % rcPalette.length])
         ];
         rootCauseChart.data.datasets[0].data = rcDisplay;
         applyDonutBorder(rootCauseChart, rcDisplay);
@@ -1966,189 +2028,8 @@
       });
 
       return Array.from(counts.values()).sort((a, b) => b.count - a.count);
-    }
-
-    const _origLoadLiveDashboardDataV6 = window.loadLiveDashboardData;
-    window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
-      const sb = typeof getSb === "function" ? getSb() : window.sbClient;
-      if (sb && typeof SB_TABLES !== "undefined" && SB_TABLES.SPESIAL_CASE) {
-        try {
-          const { data, error } = await sb.from(SB_TABLES.SPESIAL_CASE).select("*");
-          if (!error && Array.isArray(data)) {
-            spesialCaseRowsCache = data;
-            window.spesialCaseRowsCache = data;
-          }
-        } catch (e) {
-          console.warn("[PATCH_V6] Gagal load Spesial case:", e);
-        }
-      }
-
-      if (typeof _origLoadLiveDashboardDataV6 === "function") {
-        await _origLoadLiveDashboardDataV6(forceDapotRefresh);
-      }
-      if (typeof window.applyFilters === "function") {
-        window.applyFilters();
-      }
-    };
-
-    const _origApplyFiltersV6 = window.applyFilters;
-    window.applyFilters = function () {
-      if (typeof _origApplyFiltersV6 === "function") {
-        _origApplyFiltersV6();
-      }
-
-      const kabFilter = document.getElementById("filterKab")?.value || "ALL";
-      const fDapot = (typeof dapotSitesList !== "undefined" ? dapotSitesList : []).filter(
-        (s) => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase()
-      );
-      const fAlarms = (typeof allAlarmRecords !== "undefined" ? allAlarmRecords : []).filter(
-        (s) => kabFilter === "ALL" || (s.kabupaten || "").toUpperCase() === kabFilter.toUpperCase()
-      );
-      const downSites = fAlarms.filter((s) => Boolean(s.isDown));
-      const dispDown =
-        kabFilter === "ALL" && typeof sheetKpiSummary !== "undefined" && sheetKpiSummary.hasSiteDown
-          ? sheetKpiSummary.siteDown
-          : downSites.length;
-      const totalSites = Math.max(fDapot.length, dispDown);
-      const pct = (n) => (totalSites > 0 ? `${((n / totalSites) * 100).toFixed(1)}%` : "0%");
-
-      const rcItems = buildRootCauseDownExactLogic(spesialCaseRowsCache, downSites, kabFilter);
-      const rcTotal = rcItems.reduce((a, b) => a + b.count, 0);
-      const palette = ["#f97316", "#ef4444", "#eab308", "#38bdf8", "#c084fc", "#14b8a6"];
-
-      const donutTotalEl = document.getElementById("donutRootTotal");
-      const legendEl = document.getElementById("rootCauseLegendList");
-      if (donutTotalEl) donutTotalEl.textContent = rcTotal;
-      if (legendEl) {
-        legendEl.innerHTML =
-          rcItems.length === 0
-            ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>0 (0%)</strong></div>`
-            : rcItems
-                .map(
-                  (it, i) =>
-                    `<div class="legend-item"><span><i class="dot" style="background:${palette[i % palette.length]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`
-                )
-                .join("");
-      }
-
-     if (typeof rootCauseChart !== "undefined" && rootCauseChart) {
-        const upCount = Math.max(0, totalSites - rcTotal);
-        const rcCounts = rcItems.map((x) => x.count);
-        const rcDisplay = buildDonutDisplayValues(upCount, rcCounts);
-        rootCauseChart.realCounts = [upCount, ...rcCounts];
-        rootCauseChart.totalSitesRef = totalSites;
-        rootCauseChart.data.labels = ["Site UP", ...rcItems.map((x) => x.label)];
-        rootCauseChart.data.datasets[0].backgroundColor = [
-          "#10b981",
-          ...rcItems.map((_, i) => palette[i % palette.length])
-        ];
-        rootCauseChart.data.datasets[0].data = rcDisplay;
-        applyDonutBorder(rootCauseChart, rcDisplay);
-        rootCauseChart.update("none");
-      }
     };
     
-    // ==========================================
-    // PATCH v7: FIX CARD JUMLAH TEAM (OTW, ONSITE, IDLE, TELKOM)
-    // ==========================================
-    function normalizeTeamBucketV7(rawStatus, rawPic, rawTeam) {
-      const s = String(rawStatus || "").trim().toUpperCase();
-      const p = String(rawPic || "").trim().toUpperCase();
-      const t = String(rawTeam || "").trim().toUpperCase();
-      if (s.includes("TELKOM") || p.includes("TELKOM") || t.includes("TELKOM")) return "TELKOM";
-      if (s.includes("ONSITE") || s.includes("BACKUP")) return "ONSITE";
-      if (s.includes("PERJALANAN") || s.includes("OTW") || s.includes("ON THE WAY")) return "OTW";
-      return "OTHER";
-    }
-
-    async function syncTeamCardFromSupabaseV7() {
-      const sb = typeof getSb === "function" ? getSb() : window.sbClient;
-      if (!sb || typeof SB_TABLES === "undefined" || !SB_TABLES.UPDATE_TEAM) return;
-
-      try {
-        const { data, error } = await sb.from(SB_TABLES.UPDATE_TEAM).select("*");
-        if (error || !Array.isArray(data) || data.length === 0) return;
-
-        const clusterSet = new Set();
-        const teamSet = new Set();
-        let onsite = 0, otw = 0, telkom = 0, explicitTotal = 0;
-
-        data.forEach((r) => {
-          if (!r || typeof r !== "object") return;
-          const team = String(r["TEAM"] ?? r["team"] ?? "").trim();
-          const pic = String(r["PIC"] ?? r["pic"] ?? "").trim();
-          const status = String(r["Status"] ?? r["status"] ?? "").trim();
-          const cluster = String(r["CLUSTER"] ?? r["cluster"] ?? "").trim().replace(/\s+/g, " ").toUpperCase();
-          const siteId = String(r["Site ID"] ?? r["site_id"] ?? "").trim();
-
-          if (cluster === "TOTAL TEAM" || team.toUpperCase() === "TOTAL TEAM") {
-            const n = parseInt(String(siteId || status || "0").replace(/\D/g, ""), 10);
-            if (!isNaN(n) && n > explicitTotal) explicitTotal = n;
-            return;
-          }
-
-          if (!team && !pic && !status && !cluster && !siteId) return;
-
-          if (cluster && !/(^|[^A-Z0-9])MS([^A-Z0-9]|$)/.test(cluster)) {
-            clusterSet.add(cluster);
-          } else if (team) {
-            teamSet.add(team.toUpperCase());
-          }
-
-          const b = normalizeTeamBucketV7(status, pic, team);
-          if (b === "TELKOM") telkom++;
-          else if (b === "ONSITE") onsite++;
-          else if (b === "OTW") otw++;
-        });
-
-        const total = explicitTotal > 0 ? explicitTotal : (clusterSet.size > 0 ? clusterSet.size : teamSet.size);
-        const idle = Math.max(0, total - (onsite + otw));
-
-        teamSummary = { total, onsite, otw, idle, telkom };
-
-        const totalEl = document.getElementById("kpiTotalTeam");
-        const onsiteEl = document.getElementById("teamOnsite");
-        const otwEl = document.getElementById("teamOtw");
-        const idleEl = document.getElementById("teamIdle");
-        const telkomEl = document.getElementById("teamTelkomBadge");
-
-        if (totalEl) totalEl.textContent = total;
-        if (onsiteEl) onsiteEl.textContent = onsite;
-        if (otwEl) otwEl.textContent = otw;
-        if (idleEl) idleEl.textContent = idle;
-        if (telkomEl) telkomEl.textContent = `Telkom: ${telkom}`;
-      } catch (e) {
-        console.warn("[PATCH_V7] Gagal sync team:", e);
-      }
-    }
-
-    const _origLoadV7 = window.loadLiveDashboardData;
-    window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
-      if (typeof _origLoadV7 === "function") {
-        await _origLoadV7(forceDapotRefresh);
-      }
-      await syncTeamCardFromSupabaseV7();
-    };
-
-    const _origApplyV7 = window.applyFilters;
-    window.applyFilters = function () {
-      if (typeof _origApplyV7 === "function") {
-        _origApplyV7();
-      }
-      if (typeof teamSummary !== "undefined") {
-        const totalEl = document.getElementById("kpiTotalTeam");
-        const onsiteEl = document.getElementById("teamOnsite");
-        const otwEl = document.getElementById("teamOtw");
-        const idleEl = document.getElementById("teamIdle");
-        const telkomEl = document.getElementById("teamTelkomBadge");
-        if (totalEl) totalEl.textContent = teamSummary.total || 0;
-        if (onsiteEl) onsiteEl.textContent = teamSummary.onsite || 0;
-        if (otwEl) otwEl.textContent = teamSummary.otw || 0;
-        if (idleEl) idleEl.textContent = teamSummary.idle || 0;
-        if (telkomEl) telkomEl.textContent = `Telkom: ${teamSummary.telkom || 0}`;
-      }
-    };
-
     // ==========================================
     // PATCH v8: CATATAN / NOTE DARI SUPABASE (v_note_summary_nop_malang)
     // ==========================================
@@ -2293,119 +2174,6 @@
       };
     })();
 
-    // ==========================================
-// PATCH v12: TREN DARI v_alarm_log_chart (FIXED DESC + DEDUPE + LABEL JAM)
-// ==========================================
-(function () {
-  function toWibSlotKey30m(rawTs) {
-    const s = String(rawTs || "").replace("T", " ").trim();
-    const m = s.match(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2})/);
-    if (!m) return "";
-    const slotMin = Number(m[3]) < 30 ? "00" : "30";
-    return `${m[1]} ${m[2]}:${slotMin}`;
-  }
-
-  function toShortLabel(slotKey) {
-    // Cocokkan dengan sumbu X grafik (format HH:MM, misal "09:30")
-    const m = String(slotKey || "").match(/^\d{4}-\d{2}-\d{2}\s+(\d{2}:\d{2})$/);
-    return m ? m[1] : slotKey;
-  }
-
-  function syncRecordByClassTableV12(slots, kabKey = "ALL") {
-    const tbody = document.querySelector("#recordByClassTable tbody, table[id*='record'] tbody");
-    const latestEl = document.getElementById("recordClassLatestLabel");
-    if (!tbody || typeof trendHistoryStore === "undefined" || !Array.isArray(slots) || slots.length === 0) return;
-
-    const classes = ["Diamond", "Platinum", "Gold", "Silver", "Bronze"];
-    const rowsHtml = [];
-
-    const totalRowCells = slots.map((slot) => {
-      const item = trendHistoryStore[`${slot}|${kabKey}`] || trendHistoryStore[`${slot}|ALL`];
-      const v = item?.down?.total ?? 0;
-      return `<td>${v}</td>`;
-    }).join("");
-    rowsHtml.push(`<tr class="row-total"><td>TOTAL SITE DOWN</td>${totalRowCells}</tr>`);
-
-    classes.forEach((cls) => {
-      const cells = slots.map((slot) => {
-        const item = trendHistoryStore[`${slot}|${kabKey}`] || trendHistoryStore[`${slot}|ALL`];
-        const v = item?.down?.[cls] ?? 0;
-        return `<td>${v}</td>`;
-      }).join("");
-      rowsHtml.push(`<tr><td>${cls}</td>${cells}</tr>`);
-    });
-
-    tbody.innerHTML = rowsHtml.join("");
-    const lastSlot = slots[slots.length - 1];
-    const lastItem = trendHistoryStore[`${lastSlot}|${kabKey}`] || trendHistoryStore[`${lastSlot}|ALL`];
-    if (latestEl) {
-      latestEl.textContent = `Latest (${lastSlot.slice(11)}): ${lastItem?.down?.total ?? 0} Down`;
-    }
-  }
-
-  const _origLoad = window.loadLiveDashboardData;
-  window.loadLiveDashboardData = async function (forceDapotRefresh = false) {
-    if (typeof _origLoad === "function") {
-      await _origLoad(forceDapotRefresh);
-    }
-
-    const sb = typeof getSb === "function" ? getSb() : window.sbClient;
-    if (!sb || typeof trendHistoryStore === "undefined") return;
-
-    // WAJIB DESC agar yang diambil adalah 48 slot TERBARU (bukan 48 terlama)
-    const { data, error } = await sb
-      .from("alarm_trend_30m")
-      .select("id,slot_key,captured_at_wib,site_down,sd_diamond,sd_platinum,sd_gold,sd_silver,sd_bronze,mains_fail,mf_diamond,mf_platinum,mf_gold,mf_silver,mf_bronze,source")
-      .eq("kabupaten", "ALL")
-      .order("slot_key", { ascending: false })
-      .limit(48);
-
-    if (error || !Array.isArray(data) || data.length === 0) return;
-
-    Object.keys(trendHistoryStore).forEach((k) => delete trendHistoryStore[k]);
-
-    // Karena urutan DESC (terbaru dulu), simpan baris PERTAMA untuk tiap slot 30m
-    const bySlot = new Map();
-    data.forEach((row) => {
-      const slotKey = row.slot_key || toWibSlotKey30m(row.captured_at_wib);
-      if (!slotKey || bySlot.has(slotKey)) return;
-      bySlot.set(slotKey, row);
-    });
-
-    // Urutkan naik lagi untuk sumbu X kiri -> kanan, lalu ambil 16 slot terakhir (8 jam)
-    const sortedSlots = Array.from(bySlot.keys()).sort().slice(-16);
-    sortedSlots.forEach((slotKey) => {
-      const row = bySlot.get(slotKey);
-      trendHistoryStore[`${slotKey}|ALL`] = {
-        slotKey,
-        label: toShortLabel(slotKey),
-        kab: "ALL",
-        source: row.source || "server_log",
-        down: {
-          total: Number(row.site_down) || 0,
-          Diamond: Number(row.sd_diamond) || 0,
-          Platinum: Number(row.sd_platinum) || 0,
-          Gold: Number(row.sd_gold) || 0,
-          Silver: Number(row.sd_silver) || 0,
-          Bronze: Number(row.sd_bronze) || 0,
-          sites: "",
-          rootCause: ""
-        },
-        mains: {
-          total: Number(row.mains_fail) || 0,
-          Diamond: Number(row.mf_diamond) || 0, Platinum: Number(row.mf_platinum) || 0, Gold: Number(row.mf_gold) || 0, Silver: Number(row.mf_silver) || 0, Bronze: Number(row.mf_bronze) || 0,
-          sites: "",
-          rootCause: ""
-        }
-      };
-    });
-
-    if (typeof window.applyFilters === "function") {
-      window.applyFilters();
-    }
-    syncRecordByClassTableV12(sortedSlots, document.getElementById("filterKab")?.value || "ALL");
-  };
-})();
   </script>
 </body>
 </html>
