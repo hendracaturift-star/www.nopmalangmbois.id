@@ -1202,8 +1202,32 @@
             </div>
         </section>
 
+        <!-- BARIS 1: 3 CARD KPI UTAMA -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="dashboard-card-glass border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-lg">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Site</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-signal text-sm"></i>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <div class="flex items-baseline gap-2">
+                        <span id="kpiTotalSite" class="text-3xl font-extrabold text-white">0</span>
+                        <span id="kpiTotalRowsInfo" class="text-[11px] text-slate-400">Memuat Dapot...</span>
+                    </div>
+                    <div class="mt-2">
+                        <button id="btnInvalidCoordAlert" onclick="openInvalidCoordModal()"
+                            class="hidden items-center gap-1.5 text-[11px] font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-2.5 py-1 rounded-md transition cursor-pointer">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+                            <span id="invalidCoordCountText">0 Koordinat Tidak Sesuai</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        
         <!-- Card 1: Tren Site Down (sparkline + live dari v_alarm_validation) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
     <span id="kpiTotalAlarm" class="hidden"></span>
     <span id="kpiAlarmPct" class="hidden"></span>
     <div class="flex items-center gap-3 min-w-0 shrink-0">
@@ -1220,7 +1244,7 @@
     </div>
 
     <!-- Bar 3 jam terakhir (6 x 30m) dari alarm_trend_30m -->
-    <div id="trendSiteDownBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-[100px] max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
+    <div id="trendSiteDownBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
 
     <div class="flex flex-col items-end shrink-0">
         <div id="trendSiteDownChart" class="w-28 cursor-crosshair" style="height:36px"></div>
@@ -1229,7 +1253,7 @@
 </div>
 
 <!-- Card 2: Tren Mains Fail (sparkline + live dari v_alarm_validation) -->
-<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+<div class="dashboard-card-glass border border-slate-800 rounded-xl px-4 py-3 flex items-center justify-between gap-3 shadow-lg min-w-0 overflow-hidden">
     <span id="kpiGensetRun" class="hidden"></span>
     <div class="flex items-center gap-3 min-w-0 shrink-0">
         <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center shadow-[0_0_16px_rgba(245,158,11,0.22)]">
@@ -1245,7 +1269,7 @@
     </div>
 
     <!-- Bar 3 jam terakhir (6 x 30m) dari alarm_trend_30m -->
-    <div id="trendMainsFailBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-[100px] max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
+    <div id="trendMainsFailBars30m" class="hidden xl:flex flex-col justify-center flex-1 min-w-0 max-w-[280px] mx-auto px-2 2xl:px-3 border-x border-slate-800/70"></div>
 
     <div class="flex flex-col items-end shrink-0">
         <div id="trendMainsFailChart" class="w-28 cursor-crosshair" style="height:36px"></div>
