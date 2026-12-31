@@ -371,7 +371,7 @@
       justify-content: space-between;
       min-width: 0;
     }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-shrink: 0; }
     .card-title { font-size: 11px; font-weight: 700; color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0.2px; }
     .trend-pulse-red { position: relative; width: 10px; height: 10px; display: inline-flex; align-items: center; justify-content: center; }
     .trend-pulse-core { width: 6px; height: 6px; border-radius: 50%; background: #ef4444; }
@@ -456,12 +456,46 @@
     .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; flex-shrink: 0; }
 
     /* DONUT CARDS */
-    .donut-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .donut-box { position: relative; width: 62px; height: 62px; flex-shrink: 0; }
-    .donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 10px;
+      min-width: 0;
+    }
+    .donut-box {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+    .donut-box canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      line-height: 1.05;
+    }
     .donut-center strong { font-size: 14px; font-weight: 800; line-height: 1; }
-    .donut-center small { font-size: 8.5px; color: var(--text-muted); }
-    .legend-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2.5px; font-size: 9.5px; max-height: 76px; overflow-y: auto; }
+    .donut-center small { font-size: 8.5px; color: var(--text-muted); margin-top: 1px; }
+    .legend-list {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      font-size: 9.5px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
     .legend-item { display: flex; justify-content: space-between; align-items: center; gap: 4px; line-height: 1.25; }
     .legend-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .legend-item strong { white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
@@ -1638,6 +1672,41 @@
       area.setAttribute("d", `M${pts[0]} L${pts.slice(1).join(" L")} L72,33 L4,33 Z`);
     }
 
+    function buildDonutDisplayValues(upCount, itemCounts) {
+      const items = itemCounts.map((v) => Math.max(0, Number(v) || 0));
+      const activeSum = items.reduce((a, b) => a + b, 0);
+      const safeUp = Math.max(0, Number(upCount) || 0);
+
+      // Semua UP -> penuh hijau
+      if (activeSum === 0) return [Math.max(1, safeUp), ...items.map(() => 0)];
+      // Semua Down -> pakai rasio murni
+      if (safeUp === 0) return [0, ...items];
+
+      const realDownRatio = activeSum / (safeUp + activeSum);
+      const nonZeroCount = items.filter((v) => v > 0).length;
+      const minPerSlice = Math.min(0.055, 0.7 / nonZeroCount);
+      const targetDownRatio = Math.min(
+        0.85,
+        Math.max(realDownRatio, Math.max(0.24, nonZeroCount * minPerSlice))
+      );
+
+      const boostedItems = items.map((v) => {
+        if (v === 0) return 0;
+        const share = (v / activeSum) * targetDownRatio;
+        return Math.max(share, minPerSlice);
+      });
+
+      const boostedSum = boostedItems.reduce((a, b) => a + b, 0);
+      const finalUp = boostedSum >= 0.9 ? 0.1 : (1 - boostedSum);
+      return [finalUp, ...boostedItems];
+    }
+
+    function applyDonutBorder(chart, displayData) {
+      const nonZeroSlices = displayData.filter((v) => v > 0).length;
+      chart.data.datasets[0].borderColor = "#0a0f1a";
+      chart.data.datasets[0].borderWidth = nonZeroSlices > 1 ? 1.5 : 0;
+    }
+
     function applyFilters() {
       const kabFilter = document.getElementById("filterKab").value;
       const match = (k) => kabFilter === "ALL" || (k || "").toUpperCase() === kabFilter.toUpperCase();
@@ -1670,14 +1739,20 @@
         ? `<div class="legend-item"><span><i class="dot" style="background:var(--green)"></i>All Site UP</span><strong>${totalSites} (100%)</strong></div>`
         : rcItems.map((it, i) => `<div class="legend-item"><span><i class="dot" style="background:${["#f97316","#ef4444","#eab308","#38bdf8","#c084fc"][i%5]}"></i>${it.label}</span><strong>${it.count} (${pct(it.count)})</strong></div>`).join("");
       if (rootCauseChart) {
-        rootCauseChart.realCounts = [Math.max(0, totalSites - rcTotal), ...rcItems.map(x => x.count)];
+        const rcCounts = rcItems.map((x) => x.count);
+        const upForRc = Math.max(0, totalSites - rcTotal);
+        const rcDisplay = buildDonutDisplayValues(upForRc, rcCounts);
+        rootCauseChart.realCounts = [upForRc, ...rcCounts];
         rootCauseChart.totalSitesRef = totalSites;
-        rootCauseChart.data.labels = ["Site UP", ...rcItems.map(x => x.label)];
-        rootCauseChart.data.datasets[0].backgroundColor = ["#10b981", ...rcItems.map((_, i) => ["#f97316","#ef4444","#eab308","#38bdf8","#c084fc"][i%5])];
-        rootCauseChart.data.datasets[0].data = [Math.max(1, totalSites - rcTotal), ...rcItems.map(x => x.count)];
+        rootCauseChart.data.labels = ["Site UP", ...rcItems.map((x) => x.label)];
+        rootCauseChart.data.datasets[0].backgroundColor = [
+          "#10b981",
+          ...rcItems.map((_, i) => ["#f97316","#ef4444","#eab308","#38bdf8","#c084fc"][i % 5])
+        ];
+        rootCauseChart.data.datasets[0].data = rcDisplay;
+        applyDonutBorder(rootCauseChart, rcDisplay);
         rootCauseChart.update("none");
       }
-
       const kabMap = {};
       allAlarmRecords.filter(s => s.hasAlarm).forEach(s => { const k = (s.kabupaten || "").toUpperCase(); kabMap[k] = kabMap[k] || { label: formatKabupatenTitleCase(s.kabupaten), count: 0 }; kabMap[k].count++; });
       const impacted = Object.values(kabMap).sort((a, b) => b.count - a.count);
@@ -1699,9 +1774,13 @@
       document.getElementById("clsSilvVal").textContent = `${cls.Silver} (${pct(cls.Silver)})`;
       document.getElementById("clsBronVal").textContent = `${cls.Bronze} (${pct(cls.Bronze)})`;
       if (classDonutChart) {
-        classDonutChart.realCounts = [Math.max(0, totalSites - dispDown), cls.Diamond, cls.Platinum, cls.Gold, cls.Silver, cls.Bronze];
+        const clsCounts = [cls.Diamond, cls.Platinum, cls.Gold, cls.Silver, cls.Bronze];
+        const upForClass = Math.max(0, totalSites - dispDown);
+        const classDisplay = buildDonutDisplayValues(upForClass, clsCounts);
+        classDonutChart.realCounts = [upForClass, ...clsCounts];
         classDonutChart.totalSitesRef = totalSites;
-        classDonutChart.data.datasets[0].data = [Math.max(1, totalSites - dispDown), cls.Diamond, cls.Platinum, cls.Gold, cls.Silver, cls.Bronze];
+        classDonutChart.data.datasets[0].data = classDisplay;
+        applyDonutBorder(classDonutChart, classDisplay);
         classDonutChart.update("none");
       }
 
@@ -1728,8 +1807,34 @@
       initAlarmMap();
 
       const donutTip = { callbacks: { label: (ctx) => { const r = ctx.chart.realCounts || ctx.dataset.data; const v = r[ctx.dataIndex] ?? ctx.raw; const t = ctx.chart.totalSitesRef || 1; return ` ${ctx.label}: ${v} site (${((v/t)*100).toFixed(2)}%)`; } } };
-      rootCauseChart = new Chart(document.getElementById("rootCauseDonut"), { type: "doughnut", data: { labels: ["Site UP"], datasets: [{ data: [1], backgroundColor: ["#10b981"], borderWidth: 0 }] }, options: { animation: false, cutout: "70%", plugins: { legend: { display: false }, tooltip: donutTip } } });
-      classDonutChart = new Chart(document.getElementById("classDonutChart"), { type: "doughnut", data: { labels: ["Site UP","Diamond","Platinum","Gold","Silver","Bronze"], datasets: [{ data: [1,0,0,0,0,0], backgroundColor: ["#10b981","#c084fc","#38bdf8","#eab308","#94a3b8","#f97316"], borderWidth: 0 }] }, options: { animation: false, cutout: "70%", plugins: { legend: { display: false }, tooltip: donutTip } } });
+      rootCauseChart = new Chart(document.getElementById("rootCauseDonut"), {
+        type: "doughnut",
+        data: { labels: ["Site UP"], datasets: [{ data: [1], backgroundColor: ["#10b981"], borderWidth: 0 }] },
+        options: {
+          animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "70%",
+          layout: { padding: 2 },
+          plugins: { legend: { display: false }, tooltip: donutTip }
+        }
+      });
+
+      classDonutChart = new Chart(document.getElementById("classDonutChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Site UP", "Diamond", "Platinum", "Gold", "Silver", "Bronze"],
+          datasets: [{ data: [1, 0, 0, 0, 0, 0], backgroundColor: ["#10b981","#c084fc","#38bdf8","#eab308","#94a3b8","#f97316"], borderWidth: 0 }]
+        },
+        options: {
+          animation: false,
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "70%",
+          layout: { padding: 2 },
+          plugins: { legend: { display: false }, tooltip: donutTip }
+        }
+      });
       kabBarChart = new Chart(document.getElementById("kabBarChart"), { type: "bar", plugins: [kabValueLabelPlugin], data: { labels: ["Memuat..."], datasets: [{ data: [0], backgroundColor: ["#facc15"], borderRadius: 3, barThickness: 8 }] }, options: { animation: false, indexAxis: "y", responsive: true, maintainAspectRatio: false, layout: { padding: { right: 20 } }, plugins: { legend: { display: false } }, scales: { x: { display: false, beginAtZero: true }, y: { ticks: { autoSkip: false, color: "#f8fafc", font: { size: 9.5 } }, grid: { display: false } } } } });
 
       const mkTrend = (id, lbl, col, bg) => new Chart(document.getElementById(id), {
@@ -1926,19 +2031,23 @@
                 .join("");
       }
 
-      if (typeof rootCauseChart !== "undefined" && rootCauseChart) {
+     if (typeof rootCauseChart !== "undefined" && rootCauseChart) {
         const upCount = Math.max(0, totalSites - rcTotal);
-        rootCauseChart.realCounts = [upCount, ...rcItems.map((x) => x.count)];
+        const rcCounts = rcItems.map((x) => x.count);
+        const rcDisplay = buildDonutDisplayValues(upCount, rcCounts);
+        rootCauseChart.realCounts = [upCount, ...rcCounts];
         rootCauseChart.totalSitesRef = totalSites;
         rootCauseChart.data.labels = ["Site UP", ...rcItems.map((x) => x.label)];
         rootCauseChart.data.datasets[0].backgroundColor = [
           "#10b981",
           ...rcItems.map((_, i) => palette[i % palette.length])
         ];
-        rootCauseChart.data.datasets[0].data = [Math.max(1, upCount), ...rcItems.map((x) => x.count)];
+        rootCauseChart.data.datasets[0].data = rcDisplay;
+        applyDonutBorder(rootCauseChart, rcDisplay);
         rootCauseChart.update("none");
       }
     };
+    
     // ==========================================
     // PATCH v7: FIX CARD JUMLAH TEAM (OTW, ONSITE, IDLE, TELKOM)
     // ==========================================
