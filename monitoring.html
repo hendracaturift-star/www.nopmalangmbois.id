@@ -5827,6 +5827,23 @@
       else if (st.includes("TELKOM")) telkom++;
     });
 
+    const getTeamClass = (rowObj) => {
+      if (!rowObj) return "";
+      for (const k of Object.keys(rowObj)) {
+        if (/^class(\s*swfm)?$/i.test(k.trim())) {
+          const val = String(rowObj[k] ?? "").trim();
+          if (val && val !== "-" && val.toUpperCase() !== "NULL") return val;
+        }
+      }
+      return "";
+    };
+    const teamClassBySite = {};
+    teams.forEach(t => {
+      const sUp = String(t["Site ID"] || "").trim().toUpperCase();
+      const cls = getTeamClass(t);
+      if (sUp && sUp !== "-" && cls) teamClassBySite[sUp] = cls;
+    });
+
       // Simpan angka aktual live dari v_alarm_validation untuk kartu tren sparkline
     window.__liveAlarmTotals = { site_down: cDown, mains_fail: cMf, cell_down: cCell, genset: cGenset };
     if (typeof window.__paintAlarmTrendWithLive === "function") window.__paintAlarmTrendWithLive();
@@ -5841,8 +5858,34 @@
       });
     }
 
+    // Helper validasi nilai Class & prioritas khusus status BACKUP dari tabel "Update Team"
+    const cleanCls = (v) => {
+      const s = String(v ?? "").trim();
+      return (s && s !== "-" && s.toUpperCase() !== "NULL") ? s : "";
+    };
+    const backupClassBySite = {};
+    teams.forEach(t => {
+      const sUp = String(t["Site ID"] || "").trim().toUpperCase();
+      const stUp = String(t["Status"] || "").toUpperCase();
+      const cls = getTeamClass(t);
+      if (sUp && sUp !== "-" && stUp.includes("BACKUP") && cls) {
+        backupClassBySite[sUp] = cls;
+      }
+    });
+
     // Gabungkan v_update_team + site dari "Update Team" yang alarmnya sudah clear (CLEAR NO ALARM)
-    const activeImpactRows = Array.isArray(vRows) ? vRows.slice() : [];
+    const activeImpactRows = (Array.isArray(vRows) ? vRows : []).map(vr => {
+      const sUp = String(vr.site_id || "").trim().toUpperCase();
+      const dpCls = cleanCls(dapotInfoMap[sUp]?.cls);
+      const vrCls = cleanCls(vr.class);
+      const tmCls = teamClassBySite[sUp] || "";
+      const bkCls = backupClassBySite[sUp] || "";
+      const isBackup = Boolean(bkCls) || String(vr.status || "").toUpperCase().includes("BACKUP");
+      const resolvedCls = isBackup
+        ? (bkCls || dpCls || vrCls || tmCls || "-")
+        : (dpCls || vrCls || tmCls || "-");
+      return { ...vr, class: resolvedCls };
+    });
     const activeSiteSet = new Set(
       activeImpactRows.map(vr => String(vr.site_id || "").trim().toUpperCase()).filter(Boolean)
     );
@@ -5852,10 +5895,16 @@
       if (!sId || sId === "-" || activeSiteSet.has(sUp)) return;
       activeSiteSet.add(sUp);
       const dp = dapotInfoMap[sUp] || { cls: "-", kab: "-" };
+      const dpCls = cleanCls(dp.cls);
+      const tmCls = getTeamClass(t);
+      const isBackup = String(t["Status"] || "").toUpperCase().includes("BACKUP");
+      const resolvedCls = isBackup
+        ? (tmCls || dpCls || "-")
+        : (dpCls || tmCls || "-");
       activeImpactRows.push({
         kabupaten: dp.kab,
         site_id: sId,
-        class: dp.cls,
+        class: resolvedCls,
         cluster: t["CLUSTER"] || "-",
         time_mains_fail_wib: null,
         time_down_wib: null,
@@ -5911,9 +5960,17 @@
       const tm = teams[i];
       if (tm) {
         const sId = String(tm["Site ID"] || "-").trim();
+        const sUp = sId.toUpperCase();
+        const isIdle = !sId || sId === "-";
+        const isBackup = String(tm["Status"] || "").toUpperCase().includes("BACKUP");
+        const tmCls = getTeamClass(tm);
+        const dpCls = isIdle ? "" : cleanCls(dapotInfoMap[sUp]?.cls);
+        const scCls = isIdle ? "" : cleanCls(siteClassMap[sUp]);
         row[18] = tm["TEAM"] || "-";
         row[20] = sId || "-";
-        row[21] = siteClassMap[sId.toUpperCase()] || "-";
+        row[21] = isIdle
+          ? "-"
+          : (isBackup ? (tmCls || dpCls || scCls || "-") : (dpCls || scCls || tmCls || "-"));
         row[22] = tm["Status"] || "-";
       }
       matrix.push(row);
@@ -6332,7 +6389,7 @@
     try {
       const [vUtRes, tmRes, valRes, gpsRes] = await Promise.all([
         sb.from(SB_TABLES.V_UPDATE_TEAM).select("*"),
-        sb.from(SB_TABLES.UPDATE_TEAM).select('"no_urut","TEAM","Site ID","Status","Remark","CLUSTER","NO TLP"'),
+        sb.from(SB_TABLES.UPDATE_TEAM).select("*"),
         sb.from(SB_TABLES.V_ALARM_VALIDATION).select("*"),
         sb.from(SB_TABLES.GPS_TEAM).select("*")
       ]);
