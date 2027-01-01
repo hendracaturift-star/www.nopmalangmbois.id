@@ -2646,7 +2646,7 @@ function renderUserShell() {
 function switchUserTab(tab, persist = true) {
   state.activeUserTab = tab;
   if (persist) saveState();
-
+  document.getElementById("user-view").classList.toggle("is-chat-tab", tab === "chat");
   const titles = {
     chat: ["Asisten Data & Referensi", "BAGONG AI"],
     data: ["Cari Data Master", "Cari Data"],
@@ -2746,7 +2746,20 @@ window.downloadCsvRows = function(encoded) {
   toast("File CSV diunduh");
 };
 
-function renderChat() {
+function scrollChatToBottom(smooth = false) {
+  const box = document.getElementById("chat-messages");
+  if (!box) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      box.scrollTo({
+        top: box.scrollHeight,
+        behavior: smooth ? "smooth" : "auto"
+      });
+    });
+  });
+}
+
+function renderChat(smoothScroll = false) {
   const box = document.getElementById("chat-messages");
   const thr = getActiveThread();
   if (!thr || thr.messages.length === 0) {
@@ -2763,7 +2776,7 @@ function renderChat() {
     }
     return renderAiCardHtml(m);
   }).join("");
-  box.scrollTop = box.scrollHeight;
+  scrollChatToBottom(smoothScroll);
 }
 
 function createNewThread(title = "Percakapan Baru", category = "Kode Data") {
@@ -2880,14 +2893,14 @@ async function sendChatMessage(text) {
   if (isFirst) thr.title = clean.length > 36 ? clean.slice(0, 36) + "…" : clean;
   thr.group = "Hari Ini";
   thr.time = nowTime();
-  renderChat();
+  renderChat(true);
 
   const box = document.getElementById("chat-messages");
   const typingEl = document.createElement("div");
   typingEl.className = "msg-row msg-row-ai";
   typingEl.innerHTML = `<img class="brand-avatar brand-avatar-sm js-logo-avatar" src="${escapeHtml(state.customLogoAvatar || CONFIG.DEFAULT_AVATAR_LOGO)}" alt="Bagong AI"><div class="ai-card" style="min-width:74px;padding:10px 14px"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
   box.appendChild(typingEl);
-  box.scrollTop = box.scrollHeight;
+  scrollChatToBottom(true);
 
   try {
     const resp = await callWorkerApi("/api/chat", {
@@ -2905,6 +2918,7 @@ async function sendChatMessage(text) {
       if (resp && resp.status) apiErr.status = resp.status;
       if (resp && resp.authError) apiErr.authError = resp.authError;
       throw apiErr;
+      renderChat(true);
     }
 
     const isDenied = resp.status === "denied" || resp.card_type === "denied";
@@ -3953,6 +3967,55 @@ autoIdentifyDevice();
     });
   });
 })();
+
+/* === FIX AUTO-SCROLL CHAT (Desktop & Mobile) === */
+#user-view.is-chat-tab {
+  height: 100dvh;
+  overflow: hidden;
+}
+#user-view.is-chat-tab .main-area {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+#user-view.is-chat-tab .topbar,
+#user-view.is-chat-tab .mobile-header,
+#user-view.is-chat-tab .admin-return-banner {
+  flex-shrink: 0;
+}
+#user-view.is-chat-tab .chat-layout,
+#user-view.is-chat-tab.viewing-as-admin .chat-layout {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+#user-view.is-chat-tab .chat-main {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#user-view.is-chat-tab .chat-messages {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#user-view.is-chat-tab .chat-composer {
+  position: relative;
+  flex-shrink: 0;
+}
+@media (max-width: 960px) {
+  #user-view.is-chat-tab .main-area {
+    padding-bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom));
+  }
+  #user-view.is-chat-tab .chat-layout,
+  #user-view.is-chat-tab.viewing-as-admin .chat-layout {
+    height: auto;
+  }
+}
+  
 </script>
 </body>
 </html>
