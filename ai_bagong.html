@@ -2266,8 +2266,8 @@ function defaultState() {
     activeAdminTab: "dashboard",
     adminViewingUser: false,
     alarms: SEED_ALARMS,
-    chatThreads: buildSeedThreads(),
-    activeThreadId: "thr-1",
+    chatThreads: [],
+    activeThreadId: null,
     activityLog: [
       { time: "09:41", aksi: "Cek Kode", detail: "Pencarian data A-104 (SQLite)" },
       { time: "09:40", aksi: "Monitor Alarm", detail: "Cek status alarm Area 2" },
@@ -2568,7 +2568,7 @@ async function handleLogin(rawName) {
     // Langsung sinkron data Asset Tower di latar belakang setelah login
     syncFromGas(false);
   } catch (err) {
-    showLoginError("Gagal terhubung ke server GAS: " + err.message);
+    showLoginError("Gagal Terhubung ke SERVER: " + err.message);
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = "Masuk"; }
   }
@@ -2879,32 +2879,95 @@ async function sendChatMessage(text) {
   box.scrollTop = box.scrollHeight;
 
   try {
-    const resp = await callGasApi({
-      action: "chat",
-      query: clean,
-      deviceToken: DEVICE_TOKEN
+    const resp = await callWorkerApi("/api/chat", {
+      method: "POST",
+      body: {
+        message: clean,
+        is_new_session: isFirst,
+        context: null
+      }
     });
     typingEl.remove();
 
-    if (resp.authError) {
-      state.session = null;
-      saveState();
-      renderScreen();
-      showLoginError(resp.error);
-      return;
+    if (!resp || !resp.ok) {
+      const apiErr = new Error((resp && resp.error) || "Gagal memproses pesan.");
+      if (resp && resp.status) apiErr.status = resp.status;
+      if (resp && resp.authError) apiErr.authError = resp.authError;
+      throw apiErr;
     }
-    if (!resp.ok) throw new Error(resp.error || "Gagal memproses pesan.");
 
-    thr.messages.push(resp.msg);
-    thr.category = resp.cat || thr.category;
-    if (resp.preview) thr.preview = resp.preview;
+    const isDenied = resp.status === "denied" || resp.card_type === "denied";
+    const badgeText = isDenied
+      ? "AKSES DIBATASI"
+      : (resp.agent_used ? String(resp.agent_used).replace(/_/g, " ") : "AI BAGONG");
+    const badgeClass = isDenied
+      ? "badge-red"
+      : (resp.mode_serius ? "badge-amber" : "badge-emerald");
+
+    let replyText = String(resp.reply_text || "").trim();
+    if (!replyText && resp.card && resp.card.summary) {
+      replyText = String(resp.card.summary).trim();
+    }
+    if (!replyText) replyText = "Selesai.";
+
+    if (resp.card && typeof resp.card === "object") {
+      const c = resp.card;
+      if (typeof c.code === "string" && c.code.trim() && !replyText.includes(c.code.trim())) {
+        replyText += "\n\n" + c.code.trim();
+      }
+      const list = Array.isArray(c.rows) ? c.rows : (Array.isArray(c.items) ? c.items : null);
+      if (list && list.length) {
+        const lines = list.slice(0, 10).map((item, idx) => {
+          if (typeof item === "string") return `${idx + 1}. ${item}`;
+          if (!item || typeof item !== "object") return "";
+          const pairs = Object.entries(item)
+            .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+            .slice(0, 6)
+            .map(([k, v]) => `${k}: ${v}`);
+          return `${idx + 1}. ${pairs.join(" | ")}`;
+        }).filter(Boolean);
+        if (lines.length) {
+          replyText += `\n\nData (${list.length}):\n` + lines.join("\n");
+          if (list.length > 10) replyText += `\n... dan ${list.length - 10} baris lainnya.`;
+        }
+      }
+    }
+
+    thr.messages.push({
+      role: "ai",
+      kind: "text",
+      badge: badgeText,
+      badgeClass: badgeClass,
+      time: nowTime(),
+      text: replyText
+    });
+
+    const ct = String(resp.card_type || "").toLowerCase();
+    if (ct.includes("alarm")) thr.category = "Alarm";
+    else if (ct.includes("coord") || ct.includes("koordinat") || ct.includes("lokasi")) thr.category = "Koordinat";
+    else if (isDenied) thr.category = "Akses";
+    else if (ct && ct !== "text") thr.category = resp.card_type;
+
+    thr.preview = String(resp.reply_text || replyText).replace(/\s+/g, " ").slice(0, 70);
     saveState();
     renderChat();
   } catch (err) {
     typingEl.remove();
+    if (err && (err.status === 401 || err.authError)) {
+      setSessionToken("");
+      state.session = null;
+      saveState();
+      renderScreen();
+      showLoginError(err.message || "Sesi berakhir. Silakan masuk kembali.");
+      return;
+    }
     thr.messages.push({
-      role: "ai", kind: "text", badge: "AI BAGONG", badgeClass: "badge-red",
-      time: nowTime(), text: "Gagal mengambil respons server: " + err.message
+      role: "ai",
+      kind: "text",
+      badge: "AI BAGONG",
+      badgeClass: "badge-red",
+      time: nowTime(),
+      text: "Gagal mengambil respons server: " + (err && err.message ? err.message : String(err))
     });
     renderChat();
   }
@@ -3462,6 +3525,7 @@ document.getElementById("btn-sim-new-device").addEventListener("click", () => {
 
 function doLogout() {
   sessionStorage.setItem("bagong_manual_logout", "1");
+  setSessionToken("");
   state.session = null;
   state.adminViewingUser = false;
   saveState();
@@ -3607,21 +3671,17 @@ let liveUnitsCache = [];
 
 async function syncFromGas(force = true) {
   if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) return;
+  if (!getSessionToken()) return;
   try {
-    const resp = await callGasApi({
-      action: "syncData",
-      force: force,
-      deviceToken: DEVICE_TOKEN
-    });
-    if (!resp.ok) {
-      toast("Sinkronisasi gagal: " + (resp.error || ""), "warn");
-      return;
-    }
+    const [dataResp, alarmResp] = await Promise.all([
+      callWorkerApi("/api/data"),
+      callWorkerApi("/api/alarms")
+    ]);
 
-    liveUnitsCache = Array.isArray(resp.sites) ? resp.sites : [];
-    if (Array.isArray(resp.alarms)) state.alarms = resp.alarms;
-    state.lastSyncLabel = `baru saja (${resp.syncedAt || nowTime()})`;
-    state.syncSheetInfo = resp.syncSheetInfo || null;
+    liveUnitsCache = Array.isArray(dataResp.rows) ? dataResp.rows : [];
+    if (Array.isArray(alarmResp.rows)) state.alarms = alarmResp.rows;
+    state.lastSyncLabel = `baru saja (${(dataResp.source && dataResp.source.last_updated) || nowTime()})`;
+    state.syncSheetInfo = dataResp.source || null;
     saveState();
 
     if (state.activeUserTab === "data") renderUserDataTable();
@@ -3629,10 +3689,10 @@ async function syncFromGas(force = true) {
     if (state.activeAdminTab === "dashboard") renderAdminDashboard();
     if (state.activeAdminTab === "master") renderDataMaster();
 
-    const totalSites = (resp.counts && resp.counts.sites) ?? liveUnitsCache.length;
-    toast(`Sinkron selesai: ${totalSites} site Asset Tower dimuat.`);
+    const totalSites = dataResp.total_all ?? liveUnitsCache.length;
+    if (force) toast(`Sinkron selesai: ${totalSites} data dimuat.`);
   } catch (err) {
-    toast("Gagal sync ke GAS: " + err.message, "warn");
+    toast("Gagal sync data: " + err.message, "warn");
   }
 }
 document.getElementById("btn-sync-drive")?.addEventListener("click", () => syncFromGas(true));
