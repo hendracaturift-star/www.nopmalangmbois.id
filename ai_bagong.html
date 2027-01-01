@@ -2073,6 +2073,40 @@ const CONFIG = {
 
 // Helper pemanggil GAS Web App (text/plain mencegah CORS preflight)
 const callGasApi = callApi;
+  const SESSION_TOKEN_KEY = "bagong_session_token";
+function getSessionToken() { return localStorage.getItem(SESSION_TOKEN_KEY) || ""; }
+function setSessionToken(tok) {
+  if (tok) localStorage.setItem(SESSION_TOKEN_KEY, tok);
+  else localStorage.removeItem(SESSION_TOKEN_KEY);
+}
+
+async function callWorkerApi(endpoint, options = {}) {
+  const baseUrl = String(CONFIG.API_BASE_URL || "").replace(/\/+$/, "");
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const token = getSessionToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (typeof DEVICE_TOKEN !== "undefined" && DEVICE_TOKEN) headers["X-Device-Token"] = DEVICE_TOKEN;
+
+  const res = await fetch(baseUrl + endpoint, {
+    method: options.method || "GET",
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+  });
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`HTTP ${res.status}: respons server bukan JSON valid (${text.slice(0, 120)})`);
+  }
+  if (!res.ok) {
+    const err = new Error(data.error || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.code = data.code || "";
+    throw err;
+  }
+  return data;
+}
   
 /* =====================================================================
    DATA CONTOH (DEMO) — Bersih & Realistis (42 User + 2 Admin)
@@ -2489,30 +2523,48 @@ async function handleLogin(rawName) {
   if (!nama) { showLoginError("Silakan masukkan nama lengkap Anda."); return; }
 
   const btn = document.querySelector("#login-form button[type='submit']");
-  if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi perangkat…"; }
+  if (btn) { btn.disabled = true; btn.textContent = "Memverifikasi perangkat..."; }
 
   try {
     if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) {
-      throw new Error("API_BASE_URL GAS belum diisi.");
+      throw new Error("API_BASE_URL belum diisi.");
     }
-    const resp = await callGasApi({ action: "loginDevice", nama, deviceToken: DEVICE_TOKEN });
+  const resp = await callWorkerApi("/api/auth/login", {
+      method: "POST",
+      body: {
+        identifier: nama,
+        device_token: DEVICE_TOKEN,
+        device_label: (navigator.userAgent || "Browser").slice(0, 80)
+      }
+    });
     if (!resp.ok) {
       showLoginError(resp.error || "Gagal masuk.");
       return;
     }
 
+    setSessionToken(resp.token || "");
     sessionStorage.removeItem("bagong_manual_logout");
     const u = resp.user;
-    state.session = { id: u.id, nama: u.nama, role: u.role, deviceToken: u.deviceToken || DEVICE_TOKEN };
+    state.session = {
+      id: u.id,
+      nama: u.full_name || u.nama || nama,
+      role: u.role,
+      area: u.area || "Area 1",
+      deviceStatus: u.device_status || "",
+      deviceToken: DEVICE_TOKEN
+    };
+    if (resp.bagong_notice) {
+      toast(resp.bagong_notice, "warn");
+    }
     state.adminViewingUser = false;
     state.activityLog.unshift({
       time: nowTime(),
       aksi: "Kunci Perangkat",
-      detail: `${u.nama} (${DEVICE_TOKEN}) ${resp.isNew ? "terdaftar baru" : "masuk kembali"}`
+      detail: `${state.session.nama} (${DEVICE_TOKEN}) ${resp.bagong_notice ? "ganti nama terdeteksi" : "masuk"}`
     });
     saveState();
     renderScreen();
-    toast(`Selamat datang, ${u.nama}. Perangkat terkunci ke akun Anda.`);
+    if (!resp.bagong_notice) toast(`Selamat datang, ${state.session.nama}. Perangkat terkunci ke akun Anda.`);
 
     // Langsung sinkron data Asset Tower di latar belakang setelah login
     syncFromGas(false);
@@ -3686,27 +3738,38 @@ document.getElementById("modal-backdrop").addEventListener("click", e => {
 async function autoIdentifyDevice() {
   if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) return;
   if (sessionStorage.getItem("bagong_manual_logout") === "1") return;
-  try {
-    const resp = await callGasApi({ action: "whoami", deviceToken: DEVICE_TOKEN });
-    if (resp.ok && resp.user) {
-      state.session = {
-        id: resp.user.id,
-        nama: resp.user.nama,
-        role: resp.user.role,
-        deviceToken: DEVICE_TOKEN
-      };
-      saveState();
-      renderScreen();
-      syncFromGas(false);
-    } else if (state.session) {
-      // Token telah direset Admin di sheet -> paksa login ulang
+  if (!getSessionToken()) {
+    if (state.session) {
       state.session = null;
       saveState();
       renderScreen();
     }
-  } catch (e) { /* diamkan jika offline sementara */ }
-}
-  
+    return;
+  }
+  try {
+    const resp = await callWorkerApi("/api/me");
+    if (resp.ok && resp.user) {
+      state.session = {
+        id: resp.user.id,
+        nama: resp.user.full_name || resp.user.nama,
+        role: resp.user.role,
+        area: resp.user.area || "Area 1",
+        deviceStatus: resp.user.device_status || "",
+        deviceToken: DEVICE_TOKEN
+      };
+      saveState();
+      renderScreen();
+    }
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) {
+      setSessionToken("");
+      state.session = null;
+      saveState();
+      renderScreen();
+    }
+    /* diamkan jika offline sementara */
+  }
+}  
 // INIT
 renderScreen();
 autoIdentifyDevice();
