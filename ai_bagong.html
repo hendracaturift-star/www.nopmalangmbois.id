@@ -2065,21 +2065,15 @@ const CONFIG = {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(`HTTP ${res.status}: respons server bukan JSON valid`);
+    throw new Error(`HTTP ${res.status}: respons server bukan JSON valid (${text.slice(0, 120)})`);
   }
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
 }
 
 // Helper pemanggil GAS Web App (text/plain mencegah CORS preflight)
-async function callGasApi(payload) {
-  const res = await fetch(CONFIG.API_BASE_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify(payload)
-  });
-  return res.json();
-}
+const callGasApi = callApi;
+  
 /* =====================================================================
    DATA CONTOH (DEMO) — Bersih & Realistis (42 User + 2 Admin)
 ===================================================================== */
@@ -2507,6 +2501,7 @@ async function handleLogin(rawName) {
       return;
     }
 
+    sessionStorage.removeItem("bagong_manual_logout");
     const u = resp.user;
     state.session = { id: u.id, nama: u.nama, role: u.role, deviceToken: u.deviceToken || DEVICE_TOKEN };
     state.adminViewingUser = false;
@@ -2553,29 +2548,6 @@ function renderScreen() {
     userView.classList.remove("hidden");
     renderUserShell();
   }
-  async function autoIdentifyDevice() {
-  if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) return;
-  try {
-    const resp = await callGasApi({ action: "whoami", deviceToken: DEVICE_TOKEN });
-    if (resp.ok && resp.user) {
-      state.session = {
-        id: resp.user.id,
-        nama: resp.user.nama,
-        role: resp.user.role,
-        deviceToken: DEVICE_TOKEN
-      };
-      saveState();
-      renderScreen();
-      syncFromGas(false);
-    } else if (state.session) {
-      // Token telah direset Admin di sheet -> paksa login ulang
-      state.session = null;
-      saveState();
-      renderScreen();
-    }
-  } catch (e) { /* diamkan jika offline sementara */ }
-}
-autoIdentifyDevice();
 }
 
 /* =====================================================================
@@ -2791,7 +2763,7 @@ function simulateBagongReply(query) {
   const codeNorm = low.replace(/\s+/g, "").match(/a-?(\d{3})/);
   if (codeNorm) {
     const code = "A-" + codeNorm[1];
-    const rows = SEED_UNITS.filter(u => u.kode === code);
+    const rows = (liveUnitsCache.length ? liveUnitsCache : SEED_UNITS).filter(u => u.kode === code);
     state.activityLog.unshift({ time: nowTime(), aksi: "Cek Kode", detail: `Pencarian ${code}` });
     return {
       cat: "Kode Data",
@@ -2802,7 +2774,7 @@ function simulateBagongReply(query) {
   const areaMatch = low.match(/area\s*(\d+)/);
   if (areaMatch) {
     const area = "Area " + areaMatch[1];
-    const rows = SEED_UNITS.filter(u => u.lokasi === area);
+    const rows = (liveUnitsCache.length ? liveUnitsCache : SEED_UNITS).filter(u => u.lokasi === area);
     state.activityLog.unshift({ time: nowTime(), aksi: "Filter Area", detail: `Data ${area}` });
     return {
       cat: "Kode Data",
@@ -2811,7 +2783,7 @@ function simulateBagongReply(query) {
     };
   }
   if (/(siaga|aktif|maintenance|kode|data|unit|daftar)/i.test(low)) {
-    let rows = SEED_UNITS;
+    let rows = liveUnitsCache.length ? liveUnitsCache : SEED_UNITS;
     if (low.includes("siaga")) rows = rows.filter(u => u.status === "Siaga");
     else if (low.includes("maintenance")) rows = rows.filter(u => u.status === "Maintenance");
     else if (low.includes("aktif")) rows = rows.filter(u => u.status === "Aktif");
@@ -2892,7 +2864,8 @@ let dataStatusFilter = "";
 function renderUserDataTable() {
   const q = document.getElementById("data-search").value.trim().toLowerCase();
   const area = document.getElementById("data-area-filter").value;
-  const rows = SEED_UNITS.filter(u => {
+  const unitSource = liveUnitsCache.length ? liveUnitsCache : SEED_UNITS;
+  const rows = unitSource.filter(u => {
     if (area && u.lokasi !== area) return false;
     if (dataStatusFilter && u.status !== dataStatusFilter) return false;
     if (q && !(`${u.kode} ${u.unit} ${u.kategori} ${u.lokasi} ${u.pic}`.toLowerCase().includes(q))) return false;
@@ -3249,9 +3222,10 @@ function renderAdminQueue() {
 window.processQueueItem = function(reqId, decision, inputId) {
   const inp = document.getElementById(inputId);
   const code = inp ? inp.value.trim() : "";
-  const matchedAdmin = Object.keys(CONFIG.ADMIN_CONFIRM_CODES).find(adm => CONFIG.ADMIN_CONFIRM_CODES[adm] === code);
+  const codes = CONFIG.ADMIN_CONFIRM_CODES || {};
+  const matchedAdmin = Object.keys(codes).find(adm => codes[adm] === code);
   if (!matchedAdmin) {
-    toast("Kode konfirmasi Admin tidak valid! (Coba ADM1-9042 atau ADM2-7715)", "error");
+    toast("Kode konfirmasi Admin belum dikonfigurasi atau tidak valid.", "error");
     return;
   }
   const item = state.queue.find(q => q.id === reqId);
@@ -3398,7 +3372,7 @@ function renderAdminLog() {
 /* DATA MASTER */
 function renderDataMaster() {
   const sheets = [
-    { name: "DATA_MASTER_UNIT", folder: "BAGONG_DATA_MASTER", akses: "Read-Only (AI DATA)", rows: `${SEED_UNITS.length} contoh (ribuan baris di produksi)` },
+    { name: "DATA_MASTER_UNIT", folder: "BAGONG_DATA_MASTER", akses: "Read-Only (AI DATA)", rows: liveUnitsCache.length ? `${liveUnitsCache.length} baris live dari GAS` : `${SEED_UNITS.length} contoh (belum sync)` },
     { name: "DATA_ALARM", folder: "BAGONG_DATA_MASTER", akses: "Read-Only / Admin Update", rows: `${state.alarms.length} baris` },
     { name: "DATA_KOORDINAT", folder: "BAGONG_DATA_MASTER", akses: "Read-Only (AI DATA & UMUM)", rows: `${SEED_COORDS.length} titik lokasi` },
     { name: "OTAK_INTI", folder: "BAGONG_OTAK_MASTER", akses: "Wajib Konfirmasi Admin", rows: "Aturan baku aktif" },
@@ -3436,6 +3410,7 @@ document.getElementById("btn-sim-new-device").addEventListener("click", () => {
 });
 
 function doLogout() {
+  sessionStorage.setItem("bagong_manual_logout", "1");
   state.session = null;
   state.adminViewingUser = false;
   saveState();
@@ -3500,7 +3475,7 @@ document.querySelectorAll("#data-status-pills .filter-pill").forEach(b => {
   });
 });
 document.getElementById("btn-export-data-csv").addEventListener("click", () => {
-  const csv = rowsToCsv(SEED_UNITS, [{key:"kode",label:"Kode"},{key:"unit",label:"Unit"},{key:"kategori",label:"Kategori"},{key:"lokasi",label:"Lokasi"},{key:"status",label:"Status"}]);
+  const csv = rowsToCsv(liveUnitsCache.length ? liveUnitsCache : SEED_UNITS, [{key:"kode",label:"Kode"},{key:"unit",label:"Unit"},{key:"kategori",label:"Kategori"},{key:"lokasi",label:"Lokasi"},{key:"status",label:"Status"},{key:"pic",label:"PIC"},{key:"update",label:"Update"}]);
   downloadFile("data_master_bagong.csv", csv, "text/csv;charset=utf-8");
   toast("Seluruh contoh Data Master diunduh (CSV).");
 });
@@ -3577,27 +3552,42 @@ document.querySelectorAll("#l7-sim-buttons .filter-pill").forEach(b => {
   });
 });
 
+let liveUnitsCache = [];
+
 async function syncFromGas(force = true) {
   if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) return;
   try {
-    const resp = await callGasApi({ action: "syncData", force: force });
-    if (!resp.ok) { toast("Sinkronisasi gagal: " + (resp.error || ""), "warn"); return; }
+    const resp = await callGasApi({
+      action: "syncData",
+      force: force,
+      deviceToken: DEVICE_TOKEN
+    });
+    if (!resp.ok) {
+      toast("Sinkronisasi gagal: " + (resp.error || ""), "warn");
+      return;
+    }
 
-    state.liveUnits = resp.sites || [];
-    state.alarms = resp.alarms || [];
-    state.lastSyncLabel = `baru saja (${resp.syncedAt})`;
+    liveUnitsCache = Array.isArray(resp.sites) ? resp.sites : [];
+    if (Array.isArray(resp.alarms)) state.alarms = resp.alarms;
+    state.lastSyncLabel = `baru saja (${resp.syncedAt || nowTime()})`;
     state.syncSheetInfo = resp.syncSheetInfo || null;
     saveState();
 
-    renderUserShell();
+    if (state.activeUserTab === "data") renderUserDataTable();
+    if (state.activeUserTab === "alarm") renderUserAlarms();
     if (state.activeAdminTab === "dashboard") renderAdminDashboard();
     if (state.activeAdminTab === "master") renderDataMaster();
-    toast(`Sinkron selesai: ${resp.counts.sites} site Asset Tower dimuat.`);
+
+    const totalSites = (resp.counts && resp.counts.sites) ?? liveUnitsCache.length;
+    toast(`Sinkron selesai: ${totalSites} site Asset Tower dimuat.`);
   } catch (err) {
     toast("Gagal sync ke GAS: " + err.message, "warn");
   }
 }
-
+document.getElementById("btn-sync-drive")?.addEventListener("click", () => syncFromGas(true));
+document.getElementById("btn-master-sync")?.addEventListener("click", () => syncFromGas(true));
+document.getElementById("btn-open-logo-modal")?.addEventListener("click", () => switchAdminTab("master"));
+  
 function simulateSyncDrive() {
   syncFromGas(true);
 }
@@ -3693,8 +3683,33 @@ document.getElementById("modal-backdrop").addEventListener("click", e => {
   if (e.target.id === "modal-backdrop") closeModal();
 });
 
+async function autoIdentifyDevice() {
+  if (CONFIG.DEMO_MODE || !CONFIG.API_BASE_URL) return;
+  if (sessionStorage.getItem("bagong_manual_logout") === "1") return;
+  try {
+    const resp = await callGasApi({ action: "whoami", deviceToken: DEVICE_TOKEN });
+    if (resp.ok && resp.user) {
+      state.session = {
+        id: resp.user.id,
+        nama: resp.user.nama,
+        role: resp.user.role,
+        deviceToken: DEVICE_TOKEN
+      };
+      saveState();
+      renderScreen();
+      syncFromGas(false);
+    } else if (state.session) {
+      // Token telah direset Admin di sheet -> paksa login ulang
+      state.session = null;
+      saveState();
+      renderScreen();
+    }
+  } catch (e) { /* diamkan jika offline sementara */ }
+}
+  
 // INIT
 renderScreen();
+autoIdentifyDevice();
 </script>
 
 <script>
