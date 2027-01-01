@@ -1347,25 +1347,12 @@
         <button type="submit" class="btn btn-primary btn-block login-btn">Masuk</button>
       </form>
 
-      <div class="login-note">Akses khusus 42 User &amp; 2 Admin &bull; Server bangun ~10 dtk bila lama tak dipakai</div>
+      <div class="login-note">Akses perangkat terkunci otomatis sesuai nama pertama yang digunakan</div>
 
-      <details class="demo-drawer">
-        <summary>
-          <span>Contoh Akun Uji Coba</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-        </summary>
-        <div class="demo-chips">
-          <button type="button" class="demo-chip" data-fill="Budi Santoso">user_01 (Budi Santoso)</button>
-          <button type="button" class="demo-chip demo-chip-locked" data-fill="Siti Aminah">user_02 (Terkunci Demo)</button>
-          <button type="button" class="demo-chip" data-fill="Rudi Hartono">user_03 (Rudi Hartono)</button>
-          <button type="button" class="demo-chip demo-chip-admin" data-fill="admin_01">admin_01 (Super User)</button>
-          <button type="button" class="demo-chip demo-chip-admin" data-fill="admin_02">admin_02 (Super User)</button>
-        </div>
-        <div class="demo-hint">
-          Token perangkat browser ini: <span class="mono" id="demo-device-token"></span>
-          &bull; <button type="button" style="color:#2563EB;font-weight:600;text-decoration:underline" id="btn-sim-new-device">Simulasi Perangkat Baru</button>
-        </div>
-      </details>
+      <div class="demo-drawer" style="display:none">
+       <span id="demo-device-token"></span>
+       <button type="button" id="btn-sim-new-device"></button>
+     </div> 
     </div>
   </div>
 </section>
@@ -2553,9 +2540,7 @@ async function handleLogin(rawName) {
       deviceStatus: u.device_status || "",
       deviceToken: DEVICE_TOKEN
     };
-    if (resp.bagong_notice) {
-      toast(resp.bagong_notice, "warn");
-    }
+    
     state.adminViewingUser = false;
     state.activityLog.unshift({
       time: nowTime(),
@@ -2564,6 +2549,20 @@ async function handleLogin(rawName) {
     });
     saveState();
     renderScreen();
+    if (resp.bagong_notice) {
+      const thr = createNewThread("Perangkat Sudah Terkunci", "Deteksi Perangkat");
+      thr.preview = resp.bagong_notice.slice(0, 70);
+      thr.messages.push({
+        role: "ai",
+        kind: "text",
+        badge: "DETEKSI PERANGKAT",
+        badgeClass: "badge-amber",
+        time: nowTime(),
+        text: resp.bagong_notice
+      });
+      saveState();
+      renderChat();
+    }
     if (!resp.bagong_notice) toast(`Selamat datang, ${state.session.nama}. Perangkat terkunci ke akun Anda.`);
 
     // Langsung sinkron data Asset Tower di latar belakang setelah login
